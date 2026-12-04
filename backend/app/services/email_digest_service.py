@@ -35,6 +35,7 @@ from app.config import settings
 from app.core.email_digest_pdf import build_digest_pdf
 from app.core.email_digest_template import SECTION_ORDER, DigestItem, DigestSection, render_digest
 from app.core.smtp_config import get_active_smtp_settings
+from app.models.astm_work_item import AstmWorkItem
 from app.models.distribution_list import DistributionListMember
 from app.models.email_digest import EmailDigestQueueItem, EmailDigestRun
 from app.models.notification_mapping import NotificationTriggerMapping
@@ -97,6 +98,9 @@ async def _release_claim(db: AsyncSession, run_id: uuid.UUID) -> None:
         .where(EmailDigestQueueItem.digest_run_id == run_id)
         .values(digest_run_id=None)
     )
+    await db.execute(
+        update(AstmWorkItem).where(AstmWorkItem.digest_run_id == run_id).values(digest_run_id=None)
+    )
     await db.execute(delete(EmailDigestRun).where(EmailDigestRun.id == run_id))
     await db.commit()
 
@@ -126,18 +130,31 @@ async def run_digest(db: AsyncSession, slot_key: str) -> dict:
         )
     )
     events = taken.all()
+    # ASTM work items (drafts revising a standard we hold) ride along in the same digest.
+    wi_taken = await db.execute(
+        update(AstmWorkItem)
+        .where(AstmWorkItem.digest_run_id.is_(None))
+        .values(digest_run_id=run_id)
+        .returning(
+            AstmWorkItem.wk_number,
+            AstmWorkItem.target_designation,
+            AstmWorkItem.title,
+            AstmWorkItem.standard_id,
+        )
+    )
+    work_items = wi_taken.all()
     await db.commit()  # claim + rows are now durable
 
     run = await db.get(EmailDigestRun, run_id)
 
-    if not events:
+    if not events and not work_items:
         run.finished_at = datetime.now(timezone.utc)
         await db.commit()
         log.info("email_digest_nothing_to_send", slot=slot_key)
         return {"status": "ok", "slot": slot_key, "sent": 0, "reason": "no_events"}
 
     # 3. Standards for the events, in one query.
-    standard_ids = {sid for _, sid in events}
+    standard_ids = {sid for _, sid in events} | {w.standard_id for w in work_items if w.standard_id}
     std_rows = await db.execute(select(Standard).where(Standard.id.in_(standard_ids)))
     standards = {s.id: s for s in std_rows.scalars().all()}
 
@@ -160,7 +177,9 @@ async def run_digest(db: AsyncSession, slot_key: str) -> dict:
         )
         .where(
             DistributionListMember.is_active == True,  # noqa: E712
-            NotificationTriggerMapping.event_type.in_(list(by_event.keys())),
+            NotificationTriggerMapping.event_type.in_(
+                list(by_event.keys()) + (["updated"] if work_items else [])
+            ),
         )
     )
     recipients: dict[str, tuple[str, set[str]]] = {}
@@ -205,6 +224,24 @@ async def run_digest(db: AsyncSession, slot_key: str) -> dict:
                     ]
                     items.sort(key=lambda i: i.iso_reference)
                     sections.append(DigestSection(event_type, label, items))
+                # Work items are revisions, so they go to people mapped to "updated".
+                if work_items and "updated" in wanted:
+                    wi_items = [
+                        DigestItem(
+                            standard_id=str(w.standard_id),
+                            iso_reference=w.wk_number,
+                            title=f"Revises {w.target_designation}: {w.title}",
+                            status="WORK ITEM",
+                            count=1,
+                            edition="",
+                            committee=str(standards[w.standard_id].tc_committee or ""),
+                        )
+                        for w in work_items
+                        if w.standard_id in standards
+                    ]
+                    wi_items.sort(key=lambda i: i.iso_reference)
+                    if wi_items:
+                        sections.append(DigestSection("work_item", "Upcoming revisions", wi_items))
                 if not sections:
                     continue
 
@@ -257,7 +294,7 @@ async def run_digest(db: AsyncSession, slot_key: str) -> dict:
         raise RuntimeError(f"SMTP connection/login failed: {connection_error}")
 
     run.finished_at = datetime.now(timezone.utc)
-    run.event_count = len(events)
+    run.event_count = len(events) + len(work_items)
     run.recipient_count = success + failure
     run.success_count = success
     run.failure_count = failure
@@ -270,6 +307,7 @@ async def run_digest(db: AsyncSession, slot_key: str) -> dict:
         payload={
             "slot": slot_key,
             "events": len(events),
+            "work_items": len(work_items),
             "success_count": success,
             "failure_count": failure,
             "failures": failures,
