@@ -9,6 +9,7 @@ imported below, or it will silently never run.
 """
 
 from app.tasks.feeds import poll_feed, poll_all_feeds
+from app.tasks.astm_alerts import poll_astm_alerts
 from app.tasks.notifications import (
     dispatch_email_digest,
     send_email_notification,

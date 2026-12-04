@@ -7,6 +7,8 @@ from app.models.distribution_list import DistributionList, DistributionListMembe
 from app.models.document import Document
 from app.models.document_tag import DocumentTag
 from app.models.email_digest import EmailDigestQueueItem, EmailDigestRun
+from app.models.processed_email import ProcessedEmail
+from app.models.astm_work_item import AstmWorkItem
 from app.models.notification import Notification
 from app.models.notification_mapping import NotificationTriggerMapping
 from app.models.password_reset_token import PasswordResetToken

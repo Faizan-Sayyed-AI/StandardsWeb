@@ -99,6 +99,12 @@ celery.conf.update(
             "schedule": 3600.0,
             "options": {"queue": "notifications"},
         },
+        # Reads the ASTM Tracker mailbox. No-op while ASTM_ALERTS_ENABLED is false.
+        "poll-astm-alerts": {
+            "task": "app.tasks.astm_alerts.poll_astm_alerts",
+            "schedule": 1800.0,
+            "options": {"queue": "maintenance"},
+        },
         "recover-rate-limited-api-keys-hourly": {
             "task": "app.tasks.maintenance.recover_rate_limited_api_keys",
             "schedule": 3600.0,

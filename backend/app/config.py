@@ -126,6 +126,22 @@ class Settings(BaseSettings):
     # Event types that never produce an email in digest mode (in-app still happens).
     EMAIL_DIGEST_EXCLUDED_EVENT_TYPES: str = "document_uploaded"
 
+    # ── ASTM Standards Tracker alert ingest ───────────────
+    # A dedicated mailbox receives the ASTM Tracker alert emails; a scheduled task
+    # reads it over IMAP and turns each alert into new/updated standards. Off by
+    # default. Credentials come from the environment only (never committed).
+    ASTM_ALERTS_ENABLED: bool = False
+    ASTM_IMAP_HOST: str = "imap.gmail.com"
+    ASTM_IMAP_PORT: int = 993
+    ASTM_IMAP_USER: str = ""
+    ASTM_IMAP_PASSWORD: str = ""  # Gmail: an app password, not the account password
+    ASTM_IMAP_FOLDER: str = "INBOX"
+    ASTM_ALERT_SENDER: str = "tracker@e.astm.org"
+    # Only look at mail from the last N days; Message-ID dedupe prevents reprocessing.
+    ASTM_ALERT_LOOKBACK_DAYS: int = 14
+    # Reject mail unless its Authentication-Results show SPF/DKIM/DMARC pass for astm.org.
+    ASTM_ALERT_REQUIRE_AUTH: bool = True
+
     # ── App ───────────────────────────────────────────────
     LOG_LEVEL: str = "INFO"
     ENVIRONMENT: str = "development"
