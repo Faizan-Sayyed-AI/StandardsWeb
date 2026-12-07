@@ -21,10 +21,6 @@ SECTION_ORDER: list[tuple[str, str]] = [
     ("purchased", "Purchased"),
 ]
 
-# The email body is a short preview; the attached PDF lists everything.
-MAX_PER_SECTION = 5
-
-
 @dataclass
 class DigestItem:
     standard_id: str
@@ -40,7 +36,7 @@ class DigestItem:
 class DigestSection:
     event_type: str
     label: str
-    items: list[DigestItem]  # already deduplicated; may exceed MAX_PER_SECTION
+    items: list[DigestItem]  # already deduplicated
 
 
 def _status(value: object) -> str:
@@ -58,45 +54,24 @@ def render_digest(
     total = sum(len(s.items) for s in sections)
     base = frontend_url.rstrip("/")
 
-    html_sections = []
-    text_sections = []
+    rows = ""
+    lines = []
     for sec in sections:
-        shown = sec.items[:MAX_PER_SECTION]
-        hidden = len(sec.items) - len(shown)
-
-        rows = ""
-        lines = []
-        for it in shown:
-            url = f"{base}/standards/{it.standard_id}"
-            times = f" &middot; {it.count} changes" if it.count > 1 else ""
-            rows += (
-                '<tr><td style="padding:10px 12px;border-bottom:1px solid #d9dce3;">'
-                f'<a href="{escape(url)}" style="color:#2557a7;font-weight:600;text-decoration:none;">'
-                f"{escape(it.iso_reference)}</a>"
-                f'<span style="color:#5a6272;font-size:12px;"> &middot; {escape(it.status)}{times}</span>'
-                f'<div style="color:#131825;font-size:14px;margin-top:2px;">{escape(it.title)}</div>'
-                "</td></tr>"
-            )
-            lines.append(
-                f"  - {it.iso_reference} [{it.status}"
-                f"{f', {it.count} changes' if it.count > 1 else ''}] {it.title}\n    {url}"
-            )
-        if hidden:
-            rows += (
-                '<tr><td style="padding:10px 12px;color:#5a6272;font-size:13px;">'
-                f"...and {hidden} more in the attached PDF. "
-                f'<a href="{escape(base)}/standards" style="color:#2557a7;">Open the dashboard</a>'
-                "</td></tr>"
-            )
-            lines.append(f"  ...and {hidden} more in the attached PDF: {base}/standards")
-
-        html_sections.append(
-            '<table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top:24px;">'
-            '<tr><td style="background-color:#efcb48;padding:9px 12px;font-size:14px;font-weight:700;color:#131825;">'
-            f'{escape(sec.label)} <span style="font-weight:500;">({len(sec.items)})</span></td></tr>'
-            f'{rows}</table>'
+        n = len(sec.items)
+        rows += (
+            '<tr><td style="padding:10px 12px;border-bottom:1px solid #d9dce3;font-size:14px;color:#131825;">'
+            f"{escape(sec.label)}</td>"
+            '<td align="right" style="padding:10px 12px;border-bottom:1px solid #d9dce3;font-size:14px;'
+            f'font-weight:700;color:#131825;">{n}</td></tr>'
         )
-        text_sections.append(f"{sec.label} ({len(sec.items)})\n" + "\n".join(lines))
+        lines.append(f"  - {sec.label}: {n}")
+    html_sections = [
+        '<table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top:24px;">'
+        '<tr><td colspan="2" style="background-color:#efcb48;padding:9px 12px;font-size:14px;'
+        'font-weight:700;color:#131825;">Summary</td></tr>'
+        f"{rows}</table>"
+    ]
+    text_sections = ["Summary\n" + "\n".join(lines)]
 
     html = f"""<!DOCTYPE html>
 <html>
@@ -109,7 +84,7 @@ def render_digest(
 <p style="color:#5a6272;font-size:14px;margin:6px 0 0 0;">Weekly standards digest &middot; {escape(period_label)}</p></td></tr>
 <tr><td style="padding:32px;">
 <p style="font-size:16px;margin-top:0;">Hello {escape(recipient_name)},</p>
-<p style="font-size:15px;color:#131825;">{total} standard{'s' if total != 1 else ''} had updates since the last digest. The full report with a link to every standard is attached as a PDF.</p>
+<p style="font-size:15px;color:#131825;">{total} standard{'s' if total != 1 else ''} had updates since the last digest. The attached PDF lists every standard with a link.</p>
 {''.join(html_sections)}
 <p style="margin-top:32px;text-align:center;"><a href="{escape(base)}" style="background-color:#efcb48;color:#131825;text-decoration:none;padding:12px 28px;border-radius:6px;font-weight:600;display:inline-block;">Open dashboard</a></p>
 </td></tr>
