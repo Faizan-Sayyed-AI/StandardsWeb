@@ -118,35 +118,6 @@ const MILESTONE_STAGE: Record<string, string> = {
   corrected: "Corrigendum published",
 };
 
-const STORY_WORDS: Record<string, string> = {
-  edition_published: "Published",
-  confirmed: "Confirmed",
-  under_revision: "Revision started",
-  withdrawn: "Withdrawn",
-  replaced: "Replaced",
-  amended: "Amended",
-  corrected: "Corrected",
-};
-
-/** One short step of the standard's life story, or null for entries that are not milestones. */
-export function storyStep(item: HistoryItem): string | null {
-  const v = (item.new_value ?? {}) as Record<string, unknown>;
-  const when = displayDate(item);
-  if (isResearched(item)) {
-    const word = STORY_WORDS[String(v.milestone)];
-    return word ? `${word} ${when}` : null;
-  }
-  if (item.event_type === "purchased") return `Purchased ${when}`;
-  if (item.event_type === "withdrawn") return `Withdrawn ${when}`;
-  if (item.event_type === "replaced") return `Replaced ${when}`;
-  if (item.event_type === "updated" && item.old_value) {
-    const a = str((item.old_value as Record<string, unknown>).stage);
-    const b = str(v.stage);
-    if (a && b && a !== b) return `Stage ${a} → ${b}`;
-  }
-  return null;
-}
-
 const NEUTRAL_BADGE = "border-border-strong bg-foreground/5 text-muted-foreground";
 const SUCCESS_BADGE = "border-success-line bg-success-soft text-success";
 const INFO_BADGE = "border-info-line bg-info-soft text-info";

@@ -11,7 +11,6 @@ import {
   describeEvent,
   displayDate,
   isResearched,
-  storyStep,
   diffFields,
   hasAmendmentFields,
 } from "@/lib/historyEvents";
@@ -379,29 +378,8 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   );
 
-  // The standard's life in a line: published, confirmed, purchased, replaced...
-  const story: string[] = [];
-  for (const item of sorted) {
-    const step = storyStep(item);
-    if (step && story[story.length - 1] !== step) story.push(step);
-  }
-
   return (
     <>
-      {story.length > 1 && (
-        <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border border-border bg-muted px-4 py-3 text-xs">
-          <span className="font-semibold uppercase tracking-wide text-muted-foreground">Lifecycle</span>
-          {story.map((step, i) => (
-            <span key={`${step}-${i}`} className="flex items-center gap-2">
-              {i > 0 && <span aria-hidden className="text-muted-foreground">→</span>}
-              <span className="rounded-full border border-border-strong bg-card px-2.5 py-0.5 font-medium text-foreground">
-                {step}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
-
       {/* Desktop: horizontal timeline */}
       <div className="hidden md:block">
         <div className="relative overflow-x-auto pb-2">
