@@ -172,12 +172,6 @@ export function isResearched(item: HistoryItem): boolean {
   return !!v && typeof v.milestone === "string" && item.source === "system";
 }
 
-/** When the app fetched the entry: its created_at, or for researched entries the load time (older loads didn't record it). */
-export function fetchedAt(item: HistoryItem): string | null {
-  if (!isResearched(item)) return item.created_at;
-  return str((item.new_value as Record<string, unknown>).fetched_at);
-}
-
 /** The date to show: precise entries use the day, others only what is actually known. */
 export function displayDate(item: HistoryItem): string {
   if (!isResearched(item)) return formatDate(item.created_at);
@@ -259,7 +253,7 @@ export function describeEvent(item: HistoryItem): EventDescription {
         label: "Details Synced from ISO",
         badgeClass: NEUTRAL_BADGE,
         detail: {
-          text: `Stage ${newStage}${published ? ` · stage date ${formatDate(published)}` : ""}`,
+          text: `Stage ${newStage}${published ? ` · Published ${formatDate(published)}` : ""}`,
         },
       };
     }
@@ -271,7 +265,7 @@ export function describeEvent(item: HistoryItem): EventDescription {
         label: "Stage Changed",
         badgeClass: INFO_BADGE,
         detail: {
-          text: `${oldStage} → ${newStage}${effective ? ` · stage date ${formatDate(effective)}` : ""}`,
+          text: `${oldStage} → ${newStage}${effective ? ` · effective ${formatDate(effective)}` : ""}`,
         },
       };
     }
