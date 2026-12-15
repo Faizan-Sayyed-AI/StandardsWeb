@@ -10,6 +10,7 @@ import { formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import {
   describeEvent,
   displayDate,
+  fetchedAt,
   isResearched,
   storyStep,
   diffFields,
@@ -218,9 +219,10 @@ function ResearchedFields({ item }: { item: HistoryItem }) {
     <div className="space-y-0.5">
       <SnapshotRow label="Event" value={text("label") ?? "—"} />
       <SnapshotRow
-        label="Date"
+        label="Stage date"
         value={`${displayDate(item)}${precision && precision !== "day" ? ` (${precision} only)` : ""}`}
       />
+      <SnapshotRow label="Fetched" value={fetchedAt(item) ? formatDateTime(fetchedAt(item)!) : "Not recorded"} />
       {text("detail") && <SnapshotRow label="Details" value={text("detail")} />}
       {text("related_reference") && <SnapshotRow label="Related standard" value={text("related_reference")} />}
       {url && (
@@ -359,6 +361,9 @@ function TimelineNodeContent({ item, onView }: TimelineNodeContentProps) {
         <p className="text-xs font-semibold text-foreground">{displayDate(item)}</p>
         {!isResearched(item) && (
           <p className="text-[10px] text-muted-foreground">{formatTime(item.created_at)}</p>
+        )}
+        {isResearched(item) && fetchedAt(item) && (
+          <p className="text-[10px] text-muted-foreground">Fetched {formatDate(fetchedAt(item)!)}</p>
         )}
       </div>
       <button

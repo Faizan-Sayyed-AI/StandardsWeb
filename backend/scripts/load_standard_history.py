@@ -6,7 +6,8 @@ The input is a JSON list of {iso_reference, confidence, events:[{date, date_prec
 milestone, label, detail, related_reference, source_url}]}. Each event becomes one
 history row with source "system",
 so the timeline can tell it apart from entries the app detected itself (it has a
-"milestone" in new_value and no old_value).
+"milestone" in new_value and no old_value). created_at is the stage date; the time
+the row was loaded is kept in new_value["fetched_at"].
 
 Safe to re-run: an event already loaded (same standard, milestone, date and label) is
 skipped. Dry run by default; pass --apply to write.
@@ -70,6 +71,8 @@ def _check(ev: dict) -> str | None:
 async def main(path: str, apply: bool) -> None:
     items = json.load(open(path))
     counts = {"standards": 0, "to_add": 0, "already_there": 0, "rejected": 0, "no_standard": 0}
+    # created_at holds the stage date (so rows sort by when things happened); this is when we loaded them.
+    fetched_at = datetime.now(timezone.utc).isoformat()
     async with async_session_factory() as db:
         for item in items:
             ref = item.get("iso_reference", "?")
@@ -117,6 +120,7 @@ async def main(path: str, apply: bool) -> None:
                                 "date_precision": ev["date_precision"],
                                 "related_reference": (ev.get("related_reference") or "").strip(),
                                 "source_url": ev["source_url"],
+                                "fetched_at": fetched_at,
                             },
                             source=EventSource.system,
                             notes=None,
