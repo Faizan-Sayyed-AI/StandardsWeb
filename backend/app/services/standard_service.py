@@ -319,7 +319,20 @@ async def get_grouped_standards(
     ranked_ids: list[uuid.UUID] | None = None
     if search and search.strip():
         ranked_ids = await search_index.ranked_standard_ids(db, search)
-        conditions.append(primary.id == any_(_id_array(ranked_ids)))
+        # A group matches when ANY of its editions matches, not only the one that
+        # heads it: searching "ISO 10993-1:2018" must find the 2018 edition even
+        # though the group is headed by 2025. The group's rank is its best member's.
+        hit = aliased(Standard)
+        search_rank = (
+            select(func.min(func.array_position(_id_array(ranked_ids), hit.id)))
+            .where(
+                func.coalesce(func.nullif(hit.base_reference, ""), cast(hit.id, String))
+                == func.coalesce(func.nullif(primary.base_reference, ""), cast(primary.id, String)),
+                hit.parent_standard_id.is_(None),
+            )
+            .scalar_subquery()
+        )
+        conditions.append(search_rank.is_not(None))
     if status is not None:
         conditions.append(primary.status == status)
     if tc_committee is not None:
@@ -386,7 +399,7 @@ async def get_grouped_standards(
     # id tie-break keeps pagination stable: bulk-imported rows share one
     # updated_at, so without it page membership shifts between requests.
     if sort_by == "relevance" and ranked_ids is not None:
-        query = query.order_by(func.array_position(_id_array(ranked_ids), primary.id))
+        query = query.order_by(search_rank, primary.id)
     elif sort_order == "desc":
         query = query.order_by(sort_col.desc().nulls_last(), primary.id)
     else:
