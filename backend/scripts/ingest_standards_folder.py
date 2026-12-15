@@ -1768,7 +1768,7 @@ def parse_args() -> argparse.Namespace:
         help="Permit running with STORAGE_BACKEND=local instead of s3.",
     )
     parser.add_argument("--limit", type=int, default=0, help="Only ingest the first N files (smoke test).")
-    parser.add_argument("--change-notes", default="Bulk ingest of the Standards folder")
+    parser.add_argument("--change-notes", default=None)
     parser.add_argument(
         "--report",
         default="standards_ingest_report.md",
