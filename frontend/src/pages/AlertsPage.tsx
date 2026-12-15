@@ -103,7 +103,7 @@ function Section({ title, hint, alerts, onAck, busy }: {
   );
 }
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 5;
 
 export function AlertsPage() {
   const [state, setState] = useState<AlertState>("open");
