@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { QueryError } from "@/components/QueryError";
 import { apiErrorMessage } from "@/lib/apiError";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp, Loader2, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import {
@@ -61,6 +61,10 @@ const DEFAULT_CREATE_FORM: StandardCreatePayload = {
 
 export function StandardsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Handed to the detail page so its "Back to library" returns to this exact
+  // view, filters and page included, instead of an unfiltered list.
+  const backState = { backTo: `/standards${location.search}` };
   // Filters, sort and pagination live in the URL query string rather than
   // component state, so they survive navigating into a standard's detail page
   // and back (this component unmounts on navigation, which previously reset
@@ -267,19 +271,6 @@ export function StandardsPage() {
             )}
           </div>
 
-          <label
-            className="flex cursor-pointer select-none items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            title="Include standards that have no edition, such as pre-publication drafts"
-          >
-            <input
-              type="checkbox"
-              checked={viewAll}
-              onChange={(e) => setQp({ all: e.target.checked ? "1" : undefined })}
-              className="h-4 w-4 cursor-pointer accent-primary"
-            />
-            View all standards
-          </label>
-
           {/* Filter toggle */}
           <Button
             aria-expanded={showFilters}
@@ -378,6 +369,23 @@ export function StandardsPage() {
                 </div>
               </div>
 
+              {/* Editions */}
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground font-medium">Editions</p>
+                <label
+                  className="flex h-[38px] cursor-pointer select-none items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+                  title="Include standards that have no edition, such as pre-publication drafts"
+                >
+                  <input
+                    type="checkbox"
+                    checked={viewAll}
+                    onChange={(e) => setQp({ all: e.target.checked ? "1" : undefined })}
+                    className="h-4 w-4 cursor-pointer accent-primary"
+                  />
+                  View all standards
+                </label>
+              </div>
+
               {/* Sort pills */}
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground font-medium">Sort by</p>
@@ -407,13 +415,13 @@ export function StandardsPage() {
           {data?.items.length === 0 && <p className="p-4 text-sm">No standards match the current filters.</p>}
           {data?.items.map(standard => (
             <article key={standard.id} className="space-y-2 p-4">
-              <Link className="block font-semibold text-brand" to={`/standards/${standard.id}`}>{standard.iso_reference}</Link>
+              <Link className="block font-semibold text-brand" to={`/standards/${standard.id}`} state={backState}>{standard.iso_reference}</Link>
               <p className="text-sm">{standard.title}</p>
               <p className="text-xs text-muted-foreground">{[standard.stage_name, standard.edition && `Edition ${standard.edition}`, standard.tc_committee, standard.standards_body, standard.published_date && formatDate(standard.published_date), standard.is_purchased && "Purchased"].filter(Boolean).join(" · ")}</p>
               {standard.versions_count > 1 && <details>
                 <summary className="cursor-pointer py-2 text-sm text-brand">Earlier editions ({standard.versions_count - 1})</summary>
                 {standard.versions.filter(version => version.id !== standard.id).map(version => (
-                  <Link className="block border-t py-2 text-sm text-brand" key={version.id} to={`/standards/${version.id}`}>
+                  <Link className="block border-t py-2 text-sm text-brand" key={version.id} to={`/standards/${version.id}`} state={backState}>
                     {version.iso_reference} · {version.edition ?? "No edition"}
                   </Link>
                 ))}
@@ -491,7 +499,7 @@ export function StandardsPage() {
                   <TableRow
                     key={std.id}
                     className="cursor-pointer hover:bg-muted transition-colors"
-                    onClick={() => navigate(`/standards/${std.id}`)}
+                    onClick={() => navigate(`/standards/${std.id}`, { state: backState })}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       {hasVersions && (
@@ -577,7 +585,7 @@ export function StandardsPage() {
                   <TableRow
                     key={v.id}
                     className="cursor-pointer bg-muted/60 transition-colors hover:bg-muted"
-                    onClick={() => navigate(`/standards/${v.id}`)}
+                    onClick={() => navigate(`/standards/${v.id}`, { state: backState })}
                   >
                     <TableCell className="py-2" />
                     <TableCell className="py-2 pl-6">

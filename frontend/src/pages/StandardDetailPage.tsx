@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/u
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, BookOpen, Calendar, ExternalLink, FileText,
@@ -25,6 +25,9 @@ import { formatDate } from "@/lib/utils";
 export function StandardDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  // The library passes the filtered view it came from; fall back to the plain list.
+  const location = useLocation();
+  const backTo = (location.state as { backTo?: string } | null)?.backTo ?? "/standards";
 
   const { data: standard, isLoading } = useQuery({
     queryKey: ["standard", id],
@@ -79,7 +82,7 @@ export function StandardDetailPage() {
       <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
         <BookOpen className="h-12 w-12 text-subtle-foreground" />
         <p className="text-lg font-semibold text-foreground">Standard not found</p>
-        <Button variant="outline" onClick={() => navigate("/standards")}>
+        <Button variant="outline" onClick={() => navigate(backTo)}>
           Back to library
         </Button>
       </div>
@@ -109,7 +112,7 @@ export function StandardDetailPage() {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => navigate("/standards")}
+        onClick={() => navigate(backTo)}
         className="gap-2 text-muted-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
