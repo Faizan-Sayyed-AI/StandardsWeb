@@ -104,6 +104,47 @@ export function getSecondaryLine(item: HistoryItem): SecondaryLine | null {
 
 export interface EventDescription extends EventMeta {
   detail: SecondaryLine | null;
+  /** Where the standard stood at this point, in ISO stage terms. */
+  stage?: string;
+}
+
+const MILESTONE_STAGE: Record<string, string> = {
+  edition_published: "Stage 60.60 · Published",
+  confirmed: "Stage 90.93 · Confirmed",
+  under_revision: "Stage 90.92 · Under revision",
+  withdrawn: "Stage 95.99 · Withdrawn",
+  replaced: "Superseded by a newer edition",
+  amended: "Amendment published",
+  corrected: "Corrigendum published",
+};
+
+const STORY_WORDS: Record<string, string> = {
+  edition_published: "Published",
+  confirmed: "Confirmed",
+  under_revision: "Revision started",
+  withdrawn: "Withdrawn",
+  replaced: "Replaced",
+  amended: "Amended",
+  corrected: "Corrected",
+};
+
+/** One short step of the standard's life story, or null for entries that are not milestones. */
+export function storyStep(item: HistoryItem): string | null {
+  const v = (item.new_value ?? {}) as Record<string, unknown>;
+  const when = displayDate(item);
+  if (isResearched(item)) {
+    const word = STORY_WORDS[String(v.milestone)];
+    return word ? `${word} ${when}` : null;
+  }
+  if (item.event_type === "purchased") return `Purchased ${when}`;
+  if (item.event_type === "withdrawn") return `Withdrawn ${when}`;
+  if (item.event_type === "replaced") return `Replaced ${when}`;
+  if (item.event_type === "updated" && item.old_value) {
+    const a = str((item.old_value as Record<string, unknown>).stage);
+    const b = str(v.stage);
+    if (a && b && a !== b) return `Stage ${a} → ${b}`;
+  }
+  return null;
 }
 
 const NEUTRAL_BADGE = "border-border-strong bg-foreground/5 text-muted-foreground";
@@ -124,11 +165,11 @@ const CHANGED_FIELD_LABELS: [key: string, label: string][] = [
 // ── Entries researched from public sources ──────────────────────────────────
 // These carry the real date of an event (a publication, an amendment, a
 // withdrawal) that happened long before the app saw the standard. They are
-// marked by a milestone in new_value and a note starting "Researched".
+// marked by a milestone in new_value and a "system" source.
 
 export function isResearched(item: HistoryItem): boolean {
   const v = item.new_value as Record<string, unknown> | null;
-  return !!v && typeof v.milestone === "string" && (item.notes ?? "").startsWith("Researched");
+  return !!v && typeof v.milestone === "string" && item.source === "system";
 }
 
 /** The date to show: precise entries use the day, others only what is actually known. */
@@ -153,7 +194,13 @@ export function describeEvent(item: HistoryItem): EventDescription {
       : v.milestone === "confirmed" || v.milestone === "under_revision" ? NEUTRAL_BADGE
       : base.badgeClass;
     const detail = str(v.detail);
-    return { ...base, label: str(v.label) ?? base.label, badgeClass, detail: detail ? { text: detail } : null };
+    return {
+      ...base,
+      label: str(v.label) ?? base.label,
+      badgeClass,
+      detail: detail ? { text: detail } : null,
+      stage: MILESTONE_STAGE[String(v.milestone)],
+    };
   }
   const oldV = item.old_value && typeof item.old_value === "object" ? item.old_value : null;
   const newV = item.new_value ?? {};

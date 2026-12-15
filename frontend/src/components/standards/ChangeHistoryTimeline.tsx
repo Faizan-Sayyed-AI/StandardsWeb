@@ -11,6 +11,7 @@ import {
   describeEvent,
   displayDate,
   isResearched,
+  storyStep,
   diffFields,
   hasAmendmentFields,
 } from "@/lib/historyEvents";
@@ -43,7 +44,6 @@ const EVENT_DOT_COLORS: Record<string, string> = {
 };
 
 function viaLabel(item: HistoryItem): string {
-  if (isResearched(item)) return "Research";
   const v = item.source?.toLowerCase();
   return v === "rss" ? "RSS" : v === "system" ? "System" : "Manual";
 }
@@ -53,6 +53,7 @@ function viaLabel(item: HistoryItem): string {
 function EventBadge({ item }: { item: HistoryItem }) {
   const meta = describeEvent(item);
   const secondary = meta.detail;
+  const stageLine = meta.stage;
 
   return (
     <div className="flex flex-col items-center gap-1">
@@ -62,6 +63,9 @@ function EventBadge({ item }: { item: HistoryItem }) {
         <span aria-hidden>{meta.icon}</span>
         {meta.label}
       </span>
+      {stageLine && (
+        <span className="text-[10px] font-semibold text-foreground">{stageLine}</span>
+      )}
       {secondary && (
         <span
           className={`text-[10px] text-muted-foreground ${secondary.italic ? "italic" : ""}`}
@@ -214,7 +218,6 @@ function ResearchedFields({ item }: { item: HistoryItem }) {
       />
       {text("detail") && <SnapshotRow label="Details" value={text("detail")} />}
       {text("related_reference") && <SnapshotRow label="Related standard" value={text("related_reference")} />}
-      {text("confidence") && <SnapshotRow label="Confidence" value={<span className="capitalize">{text("confidence")}</span>} />}
       {url && (
         <SnapshotRow
           label="Source"
@@ -225,9 +228,6 @@ function ResearchedFields({ item }: { item: HistoryItem }) {
           }
         />
       )}
-      <p className="pt-3 text-xs italic text-muted-foreground">
-        Researched from public sources, not detected by the app. Check the source before relying on it.
-      </p>
     </div>
   );
 }
@@ -263,6 +263,7 @@ function SnapshotModal({
             <span className="text-xs text-muted-foreground">
               {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
             </span>
+            {!isResearched(item) && (
             <span
               className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${isRss
                   ? "border-border bg-foreground/5 text-muted-foreground"
@@ -271,6 +272,7 @@ function SnapshotModal({
             >
               Via {viaLabel(item)}
             </span>
+            )}
           </div>
 
         </div>
@@ -336,14 +338,16 @@ function TimelineNodeContent({ item, onView }: TimelineNodeContentProps) {
     <div className="flex w-[180px] shrink-0 flex-col items-center gap-1.5 px-2 text-center">
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <EventBadge item={item} />
-        <span
-          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${isRss
-              ? "border-border bg-foreground/5 text-muted-foreground"
-              : "border-brand-line bg-brand-soft text-brand"
-            }`}
-        >
-          Via {viaLabel(item)}
-        </span>
+        {!isResearched(item) && (
+          <span
+            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${isRss
+                ? "border-border bg-foreground/5 text-muted-foreground"
+                : "border-brand-line bg-brand-soft text-brand"
+              }`}
+          >
+            Via {viaLabel(item)}
+          </span>
+        )}
       </div>
       <p className="text-xs font-semibold text-foreground">{displayDate(item)}</p>
       {!isResearched(item) && (
@@ -375,8 +379,29 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   );
 
+  // The standard's life in a line: published, confirmed, purchased, replaced...
+  const story: string[] = [];
+  for (const item of sorted) {
+    const step = storyStep(item);
+    if (step && story[story.length - 1] !== step) story.push(step);
+  }
+
   return (
     <>
+      {story.length > 1 && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border border-border bg-muted px-4 py-3 text-xs">
+          <span className="font-semibold uppercase tracking-wide text-muted-foreground">Lifecycle</span>
+          {story.map((step, i) => (
+            <span key={`${step}-${i}`} className="flex items-center gap-2">
+              {i > 0 && <span aria-hidden className="text-muted-foreground">→</span>}
+              <span className="rounded-full border border-border-strong bg-card px-2.5 py-0.5 font-medium text-foreground">
+                {step}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Desktop: horizontal timeline */}
       <div className="hidden md:block">
         <div className="relative overflow-x-auto pb-2">
@@ -466,12 +491,14 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                       >
                         {describeEvent(item).label}
                       </span>
-                      <span className="text-xs text-muted-foreground capitalize">
-                        via {item.source}
-                      </span>
+                      {!isResearched(item) && (
+                        <span className="text-xs text-muted-foreground capitalize">
+                          via {item.source}
+                        </span>
+                      )}
                     </div>
                     <time className="text-xs text-muted-foreground">
-                      {formatDateTime(item.created_at)}
+                      {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
                     </time>
                   </div>
                   {describeEvent(item).detail && (
@@ -483,7 +510,7 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                   >
                     View Snapshot
                   </button>
-                  {item.notes && (
+                  {item.notes && !isResearched(item) && (
                     <p className="mt-2 text-xs text-muted-foreground">{item.notes}</p>
                   )}
                 </div>

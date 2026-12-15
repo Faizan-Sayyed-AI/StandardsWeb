@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class DocumentTagResponse(BaseModel):
@@ -27,6 +27,14 @@ class DocumentTagResponse(BaseModel):
     completed_at: datetime | None
 
     model_config = {"from_attributes": True}
+
+    @field_validator("raw_response")
+    @classmethod
+    def _hide_internal_keys(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Keys starting with an underscore are bookkeeping for how tags were loaded; never sent out."""
+        if value is None:
+            return None
+        return {k: v for k, v in value.items() if not str(k).startswith("_")}
 
 
 class DocumentResponse(BaseModel):

@@ -4,8 +4,9 @@ replacement) into standard_history, dated by when they really happened.
 
 The input is a JSON list of {iso_reference, confidence, events:[{date, date_precision,
 milestone, label, detail, related_reference, source_url}]}. Each event becomes one
-history row with source "system" and a note starting "Researched from public sources",
-so the timeline can show it as researched rather than detected by the app.
+history row with source "system",
+so the timeline can tell it apart from entries the app detected itself (it has a
+"milestone" in new_value and no old_value).
 
 Safe to re-run: an event already loaded (same standard, milestone, date and label) is
 skipped. Dry run by default; pass --apply to write.
@@ -29,8 +30,6 @@ from sqlalchemy import select  # noqa: E402
 from app.database import async_session_factory  # noqa: E402
 from app.models.standard import Standard  # noqa: E402
 from app.models.standard_history import EventSource, EventType, StandardHistory  # noqa: E402
-
-NOTE_PREFIX = "Researched from public sources"
 
 # Researched milestone -> the stored event type.
 MILESTONES = {
@@ -118,10 +117,9 @@ async def main(path: str, apply: bool) -> None:
                                 "date_precision": ev["date_precision"],
                                 "related_reference": (ev.get("related_reference") or "").strip(),
                                 "source_url": ev["source_url"],
-                                "confidence": item.get("confidence"),
                             },
                             source=EventSource.system,
-                            notes=f"{NOTE_PREFIX}: {ev['source_url']}",
+                            notes=None,
                             created_at=datetime.combine(date.fromisoformat(ev["date"]), time(12, 0), tzinfo=timezone.utc),
                         )
                     )
