@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   BellRing,
-  ShieldAlert,
   BookOpen,
   CheckCircle2,
   Rss,
@@ -171,21 +170,6 @@ export function DashboardPage() {
       <h1 className="text-2xl font-bold">Dashboard</h1>
 
       {statsFailed && !stats && <QueryError subject="dashboard statistics" onRetry={retryStats} />}
-      {!!stats?.critical_open_alerts && (
-        <Link
-          to="/alerts"
-          className="flex items-center gap-3 rounded-xl border border-danger-line border-l-4 border-l-danger bg-danger-soft p-4 hover:opacity-90"
-        >
-          <ShieldAlert className="h-5 w-5 shrink-0 text-danger" />
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-danger">
-              {stats.critical_open_alerts} critical alert{stats.critical_open_alerts === 1 ? "" : "s"}: a standard you hold was withdrawn or replaced
-            </p>
-            <p className="text-sm text-muted-foreground">Open the Alerts page to review and acknowledge.</p>
-          </div>
-          <span className="text-sm font-medium text-danger">Review →</span>
-        </Link>
-      )}
       {/* Stats grid */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
