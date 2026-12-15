@@ -181,7 +181,7 @@ export function DashboardPage() {
           onClick={() => setOpenStat("total")}
         />
         <StatCard
-          label="Purchased"
+          label="Uploaded"
           value={stats?.purchased_standards}
           icon={ShoppingCart}
           tone="success"
@@ -219,8 +219,8 @@ export function DashboardPage() {
       <StatListDialog
         open={openStat === "purchased"}
         onOpenChange={(o) => !o && setOpenStat(null)}
-        title="Purchased standards"
-        description="Every purchased edition, most recently updated first."
+        title="Uploaded standards"
+        description="Every uploaded edition, most recently updated first."
         rows={stdRows(purchasedList.data?.items)}
         total={purchasedList.data?.total}
         isLoading={purchasedList.isLoading}
@@ -340,7 +340,7 @@ export function DashboardPage() {
                   color: "bg-success",
                 },
                 {
-                  label: "Purchased",
+                  label: "Uploaded",
                   value: stats?.purchased_current_standards,
                   total: stats?.total_standards,
                   hint: "of current editions",

@@ -46,7 +46,7 @@ export const EVENT_META: Record<string, EventMeta> = {
   },
   purchased: {
     icon: "★",
-    label: "Marked as Purchased",
+    label: "Marked as Uploaded",
     badgeClass: "border-brand-line bg-brand-soft text-brand",
   },
   status_change: {
@@ -117,6 +117,13 @@ const MILESTONE_STAGE: Record<string, string> = {
   amended: "Amendment published",
   corrected: "Corrigendum published",
 };
+
+/** Entries about the standard being marked uploaded/removed: kept in the data, not shown on the timeline. */
+export function isOwnershipEvent(item: HistoryItem): boolean {
+  if (item.event_type === "purchased") return true;
+  const v = (item.new_value ?? {}) as Record<string, unknown>;
+  return item.event_type === "status_change" && v.is_purchased === false;
+}
 
 const NEUTRAL_BADGE = "border-border-strong bg-foreground/5 text-muted-foreground";
 const SUCCESS_BADGE = "border-success-line bg-success-soft text-success";
@@ -206,11 +213,11 @@ export function describeEvent(item: HistoryItem): EventDescription {
   }
 
   if (item.event_type === "purchased") {
-    return { ...base, label: "Marked as Purchased", detail: null };
+    return { ...base, label: "Marked as Uploaded", detail: null };
   }
 
   if (item.event_type === "status_change" && newV.is_purchased === false) {
-    return { ...base, label: "Purchase Removed", badgeClass: NEUTRAL_BADGE, detail: null };
+    return { ...base, label: "Upload Removed", badgeClass: NEUTRAL_BADGE, detail: null };
   }
 
   if (item.event_type === "updated" && oldV) {

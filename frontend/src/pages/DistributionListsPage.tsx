@@ -36,7 +36,7 @@ const EVENT_TYPES = [
   { value: "amended", label: "Standard Amended" },
   { value: "withdrawn", label: "Standard Withdrawn" },
   { value: "replaced", label: "Standard Replaced" },
-  { value: "purchased", label: "Standard Purchased" },
+  { value: "purchased", label: "Standard Uploaded" },
   { value: "document_uploaded", label: "Document Uploaded" },
   { value: "status_change", label: "Critical Feed Poll Failure / Status Change" },
 ];

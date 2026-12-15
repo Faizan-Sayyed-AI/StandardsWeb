@@ -349,7 +349,7 @@ export function StandardsPage() {
 
               {/* Purchased pills */}
               <div className="space-y-1">
-                <p className="text-xs text-muted-foreground font-medium">Purchased</p>
+                <p className="text-xs text-muted-foreground font-medium">Uploaded</p>
                 <div className="flex gap-1.5">
                   {[
                     { label: "All", val: undefined },
@@ -417,7 +417,7 @@ export function StandardsPage() {
             <article key={standard.id} className="space-y-2 p-4">
               <Link className="block font-semibold text-brand" to={`/standards/${standard.id}`} state={backState}>{standard.iso_reference}</Link>
               <p className="text-sm">{standard.title}</p>
-              <p className="text-xs text-muted-foreground">{[standard.stage_name, standard.edition && `Edition ${standard.edition}`, standard.tc_committee, standard.standards_body, standard.published_date && formatDate(standard.published_date), standard.is_purchased && "Purchased"].filter(Boolean).join(" · ")}</p>
+              <p className="text-xs text-muted-foreground">{[standard.stage_name, standard.edition && `Edition ${standard.edition}`, standard.tc_committee, standard.standards_body, standard.published_date && formatDate(standard.published_date), standard.is_purchased && "Uploaded"].filter(Boolean).join(" · ")}</p>
               {standard.versions_count > 1 && <details>
                 <summary className="cursor-pointer py-2 text-sm text-brand">Earlier editions ({standard.versions_count - 1})</summary>
                 {standard.versions.filter(version => version.id !== standard.id).map(version => (
@@ -548,7 +548,7 @@ export function StandardsPage() {
                         )}
                         {std.is_purchased && (
                           <span className="inline-flex items-center bg-success-soft text-success text-[10px] px-2 py-0.5 rounded-full border border-success-line">
-                            ✓ Purchased
+                            ✓ Uploaded
                           </span>
                         )}
                       </div>

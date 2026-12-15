@@ -155,7 +155,7 @@ export function AlertsPage() {
             <BellRing className="h-6 w-6" /> Alerts
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Something happened to a standard you have purchased. Withdrawals and replacements come first.
+            Something happened to a standard you have uploaded. Withdrawals and replacements come first.
           </p>
         </div>
         {state === "open" && (s?.open ?? 0) > 0 && (
@@ -214,7 +214,7 @@ export function AlertsPage() {
           <p className="font-medium">{state === "open" ? "No open alerts" : "Nothing acknowledged yet"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {state === "open"
-              ? "None of your purchased standards has changed that needs attention."
+              ? "None of your uploaded standards has changed that needs attention."
               : "Acknowledged alerts will be listed here."}
           </p>
         </div>

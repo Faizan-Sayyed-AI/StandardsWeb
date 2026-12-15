@@ -49,8 +49,8 @@ def get_notification_content(event_type: str, standard) -> tuple[str, str]:
         )
     elif event_type == "purchased":
         return (
-            f"Standard Purchased: {ref}",
-            f"Standard is now purchased: {ref} — {title}"
+            f"Standard Uploaded: {ref}",
+            f"Standard is now uploaded: {ref} — {title}"
         )
     elif event_type == "document_uploaded":
         return (

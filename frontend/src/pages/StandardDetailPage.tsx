@@ -1,5 +1,6 @@
 import { QueryError } from "@/components/QueryError";
 import { ChangeHistoryTimeline } from "@/components/standards/ChangeHistoryTimeline";
+import { isOwnershipEvent } from "@/lib/historyEvents";
 import { StandardDocuments } from "@/components/standards/StandardDocuments";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -93,17 +94,17 @@ export function StandardDetailPage() {
     <div className="space-y-6">
       <Dialog open={purchaseOpen} onOpenChange={open => { if (!purchaseMutation.isPending) setPurchaseOpen(open); }}>
         <DialogContent aria-describedby={undefined}>
-          <DialogTitle>Record purchase</DialogTitle>
+          <DialogTitle>Mark as uploaded</DialogTitle>
           <form className="space-y-4" onSubmit={event => {
             event.preventDefault();
             if (standard.can_purchase && !purchaseMutation.isPending) purchaseMutation.mutate(purchaseNotes || undefined);
           }}>
             <p className="text-sm">{standard.iso_reference}</p>
-            <Label htmlFor="purchase-notes">Purchase notes (optional)</Label>
+            <Label htmlFor="purchase-notes">Notes (optional)</Label>
             <Input id="purchase-notes" value={purchaseNotes} onChange={event => setPurchaseNotes(event.target.value)} />
             <DialogFooter>
               <Button type="button" variant="outline" disabled={purchaseMutation.isPending} onClick={() => setPurchaseOpen(false)}>Cancel</Button>
-              <Button disabled={!standard.can_purchase || purchaseMutation.isPending}>Record purchase</Button>
+              <Button disabled={!standard.can_purchase || purchaseMutation.isPending}>Mark as uploaded</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -138,7 +139,7 @@ export function StandardDetailPage() {
                 </div>
                 {standard.is_purchased ? (
                   <span className="text-xs font-medium text-success border border-success-line bg-success-soft rounded-full px-2 py-0.5">
-                    ✓ Purchased
+                    ✓ Uploaded
                   </span>
                 ) : (
                   isManager && (
@@ -152,7 +153,7 @@ export function StandardDetailPage() {
                       {purchaseMutation.isPending ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
-                        "Record purchase"
+                        "Mark as uploaded"
                       )}
                     </Button>
                   )
@@ -200,10 +201,10 @@ export function StandardDetailPage() {
           { icon: Calendar, label: "Stage Date", value: formatDate(standard.published_date) },
           {
             icon: Package,
-            label: "Purchased",
+            label: "Uploaded",
             value: standard.is_purchased
               ? formatDate(standard.purchased_at)
-              : "Not purchased",
+              : "Not uploaded",
           },
         ].map(({ icon: Icon, label, value }) => (
           <Card key={label} className="p-4">
@@ -302,7 +303,7 @@ export function StandardDetailPage() {
                 Change History
                 {history && (
                   <span className="ml-1 rounded-full bg-foreground/10 px-2 py-0.5 text-[10px]">
-                    {history.total}
+                    {history.total - history.items.filter(isOwnershipEvent).length}
                   </span>
                 )}
               </TabsTrigger>
@@ -319,7 +320,7 @@ export function StandardDetailPage() {
 
             {/* History tab */}
             <TabsContent value="history">
-              {historyFailed && !history ? <QueryError subject="change history" onRetry={retryHistory} /> : history ? <ChangeHistoryTimeline items={history.items} /> : <Skeleton className="h-20 w-full" />}
+              {historyFailed && !history ? <QueryError subject="change history" onRetry={retryHistory} /> : history ? <ChangeHistoryTimeline items={history.items.filter(item => !isOwnershipEvent(item))} /> : <Skeleton className="h-20 w-full" />}
             </TabsContent>
 
             {/* Documents tab */}
