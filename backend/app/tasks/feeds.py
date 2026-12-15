@@ -107,7 +107,7 @@ def _extract_base_reference(iso_reference: str) -> str:
 # Matches: /CD Amd 1, /DAmd 1, /Amd 1, /Cor 1, /DCor 1  (with optional year)
 # ─────────────────────────────────────────────────────────────────────────────
 _TITLE_AMD_PREFIX_RE = re.compile(
-    r"^/((?:CD\s+)?D?(?:Amd|Cor)\s*\d+(?::\d{4})?)\s*[-—]\s*",
+    r"^/((?:(?:AWI|PWI|NP|WD|CD|DIS|FDIS|PRF|DTR|DTS|DPAS)\s+)?D?(?:Amd|Cor|Ext)\s*\d+(?::\d{4})?)\s*[-—–]\s*",
     re.IGNORECASE,
 )
 
@@ -313,9 +313,7 @@ def parse_iso_entry(entry: Any) -> dict | None:
     ref_upper = iso_reference.upper()
     event_type_hint: str = "new"
 
-    if "/AMD" in ref_upper or "/DAMD" in ref_upper or "/CD AMD" in ref_upper:
-        event_type_hint = "amended"
-    elif "/COR" in ref_upper or "/DCOR" in ref_upper or "/CD COR" in ref_upper:
+    if re.search(r"/(?:[A-Z]+\s+)?D?(?:AMD|COR|EXT)\b", ref_upper):
         event_type_hint = "amended"
     elif status == StandardStatus.withdrawn:
         event_type_hint = "withdrawn"
@@ -369,6 +367,18 @@ def _classify_event_from_hint(
     if any(kw in text for kw in ("amended", "amendment", "corrigendum")):
         return EventType.amended
     return EventType.updated
+
+
+def _visible_change(standard: Any, parsed: dict, new_status: StandardStatus, tc_committee: str | None) -> bool:
+    """True when the entry differs from the stored standard in a field people see."""
+    return (
+        standard.title != parsed["title"]
+        or standard.status != new_status
+        or standard.stage_code != parsed["stage"]
+        or standard.tc_committee != tc_committee
+        or (parsed["edition"] and standard.edition != parsed["edition"])
+        or standard.published_date != parsed["published_date"]
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -459,6 +469,12 @@ async def _process_entry(entry: Any, feed: RssFeed, session: Any) -> tuple[str, 
     if standard.content_hash == content_hash:
         return "skipped", None
 
+    # A standard that appears in two overlapping feeds is tracked by the feed
+    # that found it. The other feed's copy often differs slightly, and letting
+    # both write made the record flip back and forth every week.
+    if standard.source_feed_id is not None and standard.source_feed_id != feed.id:
+        return "skipped", None
+
     # ── Change detected ──────────────────────────────────────────────────────
     event_type = _classify_event_from_hint(
         parsed["event_type_hint"],
@@ -477,6 +493,13 @@ async def _process_entry(entry: Any, feed: RssFeed, session: Any) -> tuple[str, 
         "published_date": str(standard.published_date) if standard.published_date else None,
         "content_hash": standard.content_hash,
     }
+
+    # Only the feed's fingerprint changed (a re-ordered or re-stamped entry),
+    # not anything a person would read. Remember the new fingerprint so it is
+    # not seen as a change again, but do not log an event or raise an alert.
+    if not _visible_change(standard, parsed, new_status, tc_committee):
+        standard.content_hash = content_hash
+        return "skipped", None
 
     standard.title = parsed["title"]
     standard.edition = parsed["edition"] or standard.edition
