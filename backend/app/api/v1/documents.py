@@ -92,6 +92,7 @@ async def upload_document(
     current_user: ManagerOrAdminUser,
     file: UploadFile,
     change_notes: str | None = Form(default=None),
+    confirm_mismatch: bool = Form(default=False),
 ) -> DocumentResponse:
     """
     Upload a PDF, DOCX, or XLSX file as a new version of the standard's document.
@@ -104,6 +105,8 @@ async def upload_document(
 
     Returns 404 if the standard does not exist.
     Returns 409 if an identical file already exists for this standard.
+    Returns 409 (code DOCUMENT_MISMATCH) if the file name names a different standard or the
+    same file is already attached to another one; resend with confirm_mismatch=true to override.
     Returns 413 if the file exceeds MAX_UPLOAD_SIZE_MB.
     Returns 422 if the file type is not allowed, or the standard is a draft.
     """
@@ -145,6 +148,7 @@ async def upload_document(
         actor_id=current_user.id,
         db=db,
         ip_address=_client_ip(request),
+        allow_mismatch=confirm_mismatch,
     )
     resp = DocumentResponse.model_validate(doc)
     tag = await document_tag_service.get_tag_for_document(doc.id, db)

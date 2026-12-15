@@ -62,15 +62,21 @@ export async function listDocuments(
  * @param file        The File object from the file picker
  * @param changeNotes Optional description of what changed in this version
  * @param onProgress  Callback fired with percent (0–100) as upload progresses
+ * @param confirmMismatch  Send true after the user confirms a file the server flagged as
+ *                    possibly belonging to a different standard (error code DOCUMENT_MISMATCH)
  */
 export async function uploadDocument(
   standardId: string,
   file: File,
   changeNotes?: string,
-  onProgress?: UploadProgressCallback
+  onProgress?: UploadProgressCallback,
+  confirmMismatch = false
 ): Promise<Document> {
   const formData = new FormData();
   formData.append("file", file);
+  if (confirmMismatch) {
+    formData.append("confirm_mismatch", "true");
+  }
   if (changeNotes) {
     formData.append("change_notes", changeNotes);
   }

@@ -15,3 +15,10 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+/** The machine-readable `code` the API sends with an error (e.g. DOCUMENT_MISMATCH), if any. */
+export function apiErrorCode(error: unknown): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const code: unknown = error.response?.data?.code;
+  return typeof code === "string" ? code : undefined;
+}

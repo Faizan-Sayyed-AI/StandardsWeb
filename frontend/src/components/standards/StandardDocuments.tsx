@@ -1,4 +1,4 @@
-import { apiErrorMessage } from "@/lib/apiError";
+import { apiErrorCode, apiErrorMessage } from "@/lib/apiError";
 import { QueryError } from "@/components/QueryError";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmationDialog, type Confirmation } from "@/components/ConfirmationDialog";
@@ -47,16 +47,20 @@ function UploadModal({ standardId, onClose, onSuccess }: UploadModalProps) {
   const [changeNotes, setChangeNotes] = useState("");
   const [progress, setProgress] = useState<number>(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Set when the server thinks the file belongs to a different standard; lets the
+  // user confirm it is deliberate and send it again.
+  const [mismatch, setMismatch] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: () =>
-      uploadDocument(standardId, selectedFile!, changeNotes || undefined, setProgress),
+    mutationFn: (confirmMismatch: boolean) =>
+      uploadDocument(standardId, selectedFile!, changeNotes || undefined, setProgress, confirmMismatch),
     onSuccess: () => {
       onSuccess();
       onClose();
     },
     onError: (err: unknown) => {
       setUploadError(apiErrorMessage(err, "Upload failed. Please try again."));
+      setMismatch(apiErrorCode(err) === "DOCUMENT_MISMATCH");
       setProgress(0);
     },
   });
@@ -65,6 +69,7 @@ function UploadModal({ standardId, onClose, onSuccess }: UploadModalProps) {
     const f = e.target.files?.[0] ?? null;
     setSelectedFile(f);
     setUploadError(null);
+    setMismatch(false);
     setProgress(0);
   };
 
@@ -73,6 +78,7 @@ function UploadModal({ standardId, onClose, onSuccess }: UploadModalProps) {
     const f = e.dataTransfer.files[0] ?? null;
     setSelectedFile(f);
     setUploadError(null);
+    setMismatch(false);
     setProgress(0);
   };
 
@@ -189,6 +195,23 @@ function UploadModal({ standardId, onClose, onSuccess }: UploadModalProps) {
           {uploadError && (
             <div className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
               {uploadError}
+              {mismatch && (
+                <div className="mt-2 flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isUploading}
+                    onClick={() => {
+                      setUploadError(null);
+                      setMismatch(false);
+                      mutation.mutate(true);
+                    }}
+                  >
+                    Upload anyway
+                  </Button>
+                  <span className="text-xs">Only if you are sure this is the right document.</span>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -206,7 +229,7 @@ function UploadModal({ standardId, onClose, onSuccess }: UploadModalProps) {
           <Button
             size="sm"
             disabled={!selectedFile || isUploading}
-            onClick={() => mutation.mutate()}
+            onClick={() => mutation.mutate(false)}
             className="gap-2"
           >
             {isUploading ? (

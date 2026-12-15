@@ -66,6 +66,15 @@ class ConflictError(ISTSException):
         super().__init__(detail)
 
 
+class DocumentMismatchError(ConflictError):
+    """409 — The uploaded file looks like it belongs to a different standard.
+
+    Distinct code so the UI can offer "Upload anyway" for deliberate exceptions.
+    """
+
+    error_code = "DOCUMENT_MISMATCH"
+
+
 class AppValidationError(ISTSException):
     """422 — Business-logic validation error (distinct from Pydantic schema errors)."""
 

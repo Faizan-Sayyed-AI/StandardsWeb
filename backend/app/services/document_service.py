@@ -29,7 +29,13 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AppValidationError, ConflictError, NotFoundError
+from app.core.document_match import filename_matches_standard
+from app.core.exceptions import (
+    AppValidationError,
+    ConflictError,
+    DocumentMismatchError,
+    NotFoundError,
+)
 from app.core.storage import compute_sha256, get_storage_backend
 from app.models.document import Document
 from app.models.notification import Notification, NotificationSeverity
@@ -86,6 +92,7 @@ async def upload_document(
     actor_id: uuid.UUID,
     db: AsyncSession,
     ip_address: str | None = None,
+    allow_mismatch: bool = False,
 ) -> Document:
     """Upload a new document version for a standard.
 
@@ -105,6 +112,9 @@ async def upload_document(
         AppValidationError  if the file type is not allowed.
         ConflictError       if an identical file (same SHA-256) already exists
                             for this standard.
+        DocumentMismatchError  if the file name names a different standard, or the
+                            same file is already on another standard (unless
+                            allow_mismatch is set).
     """
     # 1. Verify standard — locked FOR UPDATE so two concurrent uploads to the
     # same standard serialize instead of racing on MAX(version_number) and
@@ -143,6 +153,31 @@ async def upload_document(
             f"A document with the same content (SHA-256: {checksum}) already exists "
             "for this standard. Upload a different file or delete the existing version first."
         )
+
+    # 3b. Wrong-standard guard (skipped when the uploader confirms the file is right).
+    if not allow_mismatch:
+        if filename_matches_standard(original_filename, standard.iso_reference) is False:
+            raise DocumentMismatchError(
+                f"The file name ({original_filename}) refers to a different standard than "
+                f"{standard.iso_reference}. Check that this is the right document."
+            )
+        elsewhere = (
+            await db.execute(
+                select(Standard.iso_reference)
+                .join(Document, Document.standard_id == Standard.id)
+                .where(
+                    Document.sha256_checksum == checksum,
+                    Document.is_current.is_(True),
+                    Document.standard_id != standard_id,
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if elsewhere is not None:
+            raise DocumentMismatchError(
+                f"This exact file is already attached to {elsewhere}. "
+                f"Check that it belongs to {standard.iso_reference} too."
+            )
 
     # 4. Next version number
     max_version_result = await db.execute(
