@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BellRing, CheckCheck, CheckCircle2, ShieldAlert } from "lucide-react";
 import {
   acknowledgeAlert,
@@ -103,21 +103,49 @@ function Section({ title, hint, alerts, onAck, busy }: {
   );
 }
 
+const PAGE_SIZE = 20;
+
 export function AlertsPage() {
   const [state, setState] = useState<AlertState>("open");
+  const [page, setPage] = useState(1);
   const qc = useQueryClient();
 
   const summary = useQuery({ queryKey: ["alerts", "summary"], queryFn: getAlertSummary, refetchInterval: 30_000 });
-  const list = useQuery({ queryKey: ["alerts", "list", state], queryFn: () => listAlerts(state) });
+  const list = useQuery({
+    queryKey: ["alerts", "list", state, page],
+    queryFn: () => listAlerts(state, page, PAGE_SIZE),
+    placeholderData: keepPreviousData,
+  });
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["alerts"] });
   const ackOne = useMutation({ mutationFn: acknowledgeAlert, onSuccess: refresh });
-  const ackAll = useMutation({ mutationFn: acknowledgeAllAlerts, onSuccess: refresh });
+  const ackAll = useMutation({
+    mutationFn: acknowledgeAllAlerts,
+    onSuccess: () => {
+      setPage(1);
+      refresh();
+    },
+  });
 
   const items = list.data?.items ?? [];
   const critical = items.filter(a => a.severity === "critical");
   const important = items.filter(a => a.severity !== "critical");
   const s = summary.data;
+  const total = list.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  // Acknowledging the only alert on the last page would leave an empty page, so step back first.
+  const acknowledgeOne = (id: string) =>
+    ackOne.mutate(id, {
+      onSuccess: () => {
+        if (items.length === 1 && page > 1) setPage(page - 1);
+      },
+    });
+
+  const switchTab = (tab: AlertState) => {
+    setState(tab);
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -161,7 +189,7 @@ export function AlertsPage() {
             key={tab}
             role="tab"
             aria-selected={state === tab}
-            onClick={() => setState(tab)}
+            onClick={() => switchTab(tab)}
             className={cn(
               "rounded-md px-4 py-1.5 text-sm font-medium capitalize",
               state === tab ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
@@ -196,18 +224,30 @@ export function AlertsPage() {
         title="Critical"
         hint="You hold a standard that is no longer valid. Decide what to do."
         alerts={critical}
-        onAck={id => ackOne.mutate(id)}
+        onAck={acknowledgeOne}
         busy={ackOne.isPending}
       />
       <Section
         title="Important"
         hint="A standard you hold has changed. Check what changed."
         alerts={important}
-        onAck={id => ackOne.mutate(id)}
+        onAck={acknowledgeOne}
         busy={ackOne.isPending}
       />
-      {list.data && list.data.total > items.length && (
-        <p className="text-center text-xs text-muted-foreground">Showing the first {items.length} of {list.data.total}.</p>
+      {total > PAGE_SIZE && (
+        <div className="flex items-center justify-between border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">
+            Page {page} of {totalPages} · {total} {state === "acknowledged" ? "acknowledged" : "open"} alerts
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );
