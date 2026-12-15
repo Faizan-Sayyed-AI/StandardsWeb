@@ -53,3 +53,7 @@ pydantic-settings==2.*
 email-validator==2.*
 tzdata
 reportlab>=4.2,<5
+
+# Document AI tagging with Claude (TAGGING_PROVIDER=claude). Both are imported lazily.
+anthropic>=1.0,<2
+pypdf>=4,<7

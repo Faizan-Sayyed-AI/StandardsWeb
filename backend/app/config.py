@@ -126,6 +126,20 @@ class Settings(BaseSettings):
     # Event types that never produce an email in digest mode (in-app still happens).
     EMAIL_DIGEST_EXCLUDED_EVENT_TYPES: str = "document_uploaded"
 
+    # ── Document AI tagging provider ──────────────────────
+    # "external": the admin-configured tagging service (Document tagging config).
+    # "claude":   tag documents with the Claude API instead; needs ANTHROPIC_API_KEY
+    #             (environment only, never committed). Switching is a restart-level
+    #             setting, and "external" stays the default so nothing changes until
+    #             it is set.
+    TAGGING_PROVIDER: str = "external"
+    ANTHROPIC_API_KEY: str = ""
+    TAGGING_CLAUDE_MODEL: str = "claude-opus-5-5"
+    # Text sent per document is capped here (about 4 characters per token); a
+    # document over the cap is tagged from its first part and flagged in
+    # document_tags.raw_response._meta.truncated.
+    TAGGING_CLAUDE_MAX_CHARS: int = 600000
+
     # ── ASTM Standards Tracker alert ingest ───────────────
     # A dedicated mailbox receives the ASTM Tracker alert emails; a scheduled task
     # reads it over IMAP and turns each alert into new/updated standards. Off by

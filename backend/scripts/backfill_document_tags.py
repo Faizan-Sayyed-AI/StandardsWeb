@@ -9,8 +9,8 @@ and queues the normal tag_document task for each. Documents already tagged
 ("ok") are never touched, and results land in document_tags exactly as for a
 fresh upload (summary, categories, search_text), so search picks them up.
 
-The tagging service is an external, often slow, model server, so jobs are
-staggered instead of queued all at once.
+Jobs are staggered instead of queued all at once (the external service is slow
+and Claude has rate limits). Works with either TAGGING_PROVIDER.
 
     python scripts/backfill_document_tags.py --dry-run
     python scripts/backfill_document_tags.py --limit 5
@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import and_, or_, select
 
+from app.config import settings
 from app.core.document_tagging_config import get_active_document_tagging_settings
 from app.database import async_session_factory
 from app.models.document import Document
@@ -34,9 +35,15 @@ STUCK_PENDING_AFTER = timedelta(hours=1)
 
 async def main(dry_run: bool, limit: int | None, spacing: int) -> None:
     async with async_session_factory() as db:
-        cfg = await get_active_document_tagging_settings(db)
-        if not cfg.get("DOCUMENT_TAGGING_URL"):
-            raise SystemExit("Document tagging is not configured (DOCUMENT_TAGGING_URL is empty).")
+        if settings.TAGGING_PROVIDER.strip().lower() == "claude":
+            if not settings.ANTHROPIC_API_KEY:
+                raise SystemExit("TAGGING_PROVIDER=claude but ANTHROPIC_API_KEY is not set.")
+            print(f"Provider: Claude ({settings.TAGGING_CLAUDE_MODEL})")
+        else:
+            cfg = await get_active_document_tagging_settings(db)
+            if not cfg.get("DOCUMENT_TAGGING_URL"):
+                raise SystemExit("Document tagging is not configured (DOCUMENT_TAGGING_URL is empty).")
+            print("Provider: external tagging service")
 
         stuck_before = datetime.now(timezone.utc) - STUCK_PENDING_AFTER
         rows = (
@@ -93,6 +100,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true", help="list what would be tagged, queue nothing")
     ap.add_argument("--limit", type=int, help="only queue this many documents")
-    ap.add_argument("--spacing", type=int, default=30, help="seconds between job starts (default 30)")
+    ap.add_argument("--spacing", type=int, default=None,
+                    help="seconds between job starts (default: 5 with Claude, 30 with the external service)")
     a = ap.parse_args()
-    asyncio.run(main(a.dry_run, a.limit, a.spacing))
+    spacing = a.spacing if a.spacing is not None else (5 if settings.TAGGING_PROVIDER.strip().lower() == "claude" else 30)
+    asyncio.run(main(a.dry_run, a.limit, spacing))

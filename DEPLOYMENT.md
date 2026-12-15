@@ -680,6 +680,10 @@ SMTP_FROM_ADDRESS=noreply@yourdomain.com
 | `API_KEY_ENCRYPTION_KEY` | Yes | — | Fernet key encrypting stored rss2json.com API keys (see `/api-keys`) |
 | `RATE_LIMIT_AUTH` | No | `60/minute` | Rate limit for auth endpoints |
 | `RATE_LIMIT_DEFAULT` | No | `300/minute` | Rate limit for general API endpoints |
+| `TAGGING_PROVIDER` | No | `external` | Who tags uploaded documents: `external` (the service set in Document tagging config) or `claude` (Claude API) |
+| `ANTHROPIC_API_KEY` | If `claude` | — | Anthropic API key. Environment only; never commit it |
+| `TAGGING_CLAUDE_MODEL` | No | `claude-opus-5-5` | Model used for tagging. `claude-sonnet-5-5` or `claude-haiku-5-5` are cheaper |
+| `TAGGING_CLAUDE_MAX_CHARS` | No | `600000` | Text sent per document (about 150k tokens). Longer documents are tagged from their first part and flagged |
 
 ---
 

@@ -135,7 +135,43 @@ async def _stream_job_result(
     raise RuntimeError("Tagging job stream closed before a terminal status")
 
 
+async def _tag_with_external_service(
+    file_path: str, doc, url: str, headers: dict, document_id: str
+) -> dict:
+    """Submit one file to the external tagging service and return its result."""
+    # Read timeout scales with file size (see _compute_tagging_timeout_seconds);
+    # it also bounds the gap between SSE events on the stream below.
+    timeout_seconds = _compute_tagging_timeout_seconds(doc.file_size_bytes)
+    with open(file_path, "rb") as fh:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=15)) as client:
+            # 1. Submit the job.
+            submit_resp = await client.post(
+                url,
+                files={"file": (doc.filename, fh, doc.mime_type)},
+                headers=headers,
+            )
+            submit_resp.raise_for_status()
+            submit_body = submit_resp.json()
+
+            # 2. If the POST already returned a completed result, use it
+            # directly (covers a synchronous deployment). Otherwise poll
+            # the per-job SSE stream until it reaches a terminal status.
+            result = _extract_result_from_event(submit_body)
+            if result is None:
+                job_id = submit_body.get("job_id")
+                if not job_id:
+                    raise RuntimeError(
+                        f"Tagging service returned no job_id: {submit_body!r}"
+                    )
+                stream_url = f"{url.rstrip('/')}/{job_id}/stream"
+                result = await _stream_job_result(
+                    client, stream_url, headers, document_id
+                )
+    return result
+
+
 async def _tag_document_async(document_id: str) -> dict:
+    from app.config import settings
     from app.database import async_session_factory
     from app.core.document_tagging_config import get_active_document_tagging_settings
     from app.core.storage import get_storage_backend
@@ -153,8 +189,19 @@ async def _tag_document_async(document_id: str) -> dict:
 
         settings_dict = await get_active_document_tagging_settings(db)
         url = settings_dict.get("DOCUMENT_TAGGING_URL", "")
+        use_claude = settings.TAGGING_PROVIDER.strip().lower() == "claude"
 
-        if not url:
+        if use_claude and not settings.ANTHROPIC_API_KEY:
+            log.error("tag_document_claude_key_missing", document_id=document_id)
+            await document_tag_service.mark_tag_result(
+                doc_uuid, db,
+                status=DocumentTagStatus.failed,
+                error_message="Claude tagging is selected but ANTHROPIC_API_KEY is not set",
+            )
+            await db.commit()
+            return {"status": "skipped", "reason": "claude_key_missing"}
+
+        if not use_claude and not url:
             log.info("tag_document_not_configured", document_id=document_id)
             await document_tag_service.mark_tag_result(
                 doc_uuid, db,
@@ -194,34 +241,21 @@ async def _tag_document_async(document_id: str) -> dict:
             else:
                 file_path = storage_ref
 
-            # Read timeout scales with file size (see _compute_tagging_timeout_seconds);
-            # it also bounds the gap between SSE events on the stream below.
-            timeout_seconds = _compute_tagging_timeout_seconds(doc.file_size_bytes)
-            with open(file_path, "rb") as fh:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=15)) as client:
-                    # 1. Submit the job.
-                    submit_resp = await client.post(
-                        url,
-                        files={"file": (doc.filename, fh, doc.mime_type)},
-                        headers=headers,
-                    )
-                    submit_resp.raise_for_status()
-                    submit_body = submit_resp.json()
+            if use_claude:
+                from app.core.claude_tagger import tag_file
 
-                    # 2. If the POST already returned a completed result, use it
-                    # directly (covers a synchronous deployment). Otherwise poll
-                    # the per-job SSE stream until it reaches a terminal status.
-                    result = _extract_result_from_event(submit_body)
-                    if result is None:
-                        job_id = submit_body.get("job_id")
-                        if not job_id:
-                            raise RuntimeError(
-                                f"Tagging service returned no job_id: {submit_body!r}"
-                            )
-                        stream_url = f"{url.rstrip('/')}/{job_id}/stream"
-                        result = await _stream_job_result(
-                            client, stream_url, headers, document_id
-                        )
+                result = await tag_file(
+                    file_path,
+                    doc.filename,
+                    doc.mime_type,
+                    api_key=settings.ANTHROPIC_API_KEY,
+                    model=settings.TAGGING_CLAUDE_MODEL,
+                    max_chars=settings.TAGGING_CLAUDE_MAX_CHARS,
+                )
+            else:
+                result = await _tag_with_external_service(
+                    file_path, doc, url, headers, document_id
+                )
         finally:
             if tmp_path is not None:
                 try:
@@ -286,6 +320,14 @@ def tag_document(self, document_id: str) -> dict:
         # str() of httpx transport errors (ReadTimeout(''), ConnectError('')) is
         # empty, which left error_message blank in the UI and `error=` in logs.
         error_msg = str(exc) or type(exc).__name__
+
+        from app.core.claude_tagger import PermanentTaggingError
+
+        if isinstance(exc, PermanentTaggingError):
+            # Retrying cannot help (bad key, rejected or unreadable document).
+            log.error("tag_document_failed_permanently", document_id=document_id, error=error_msg)
+            asyncio.run(_mark_tagging_permanently_failed(document_id, error_msg))
+            return {"status": "permanently_failed", "document_id": document_id, "error": error_msg}
 
         if is_final:
             log.error(

@@ -38,6 +38,10 @@ dependencies = [
 
     # Weekly digest PDF attachment (pure Python, no system packages)
     "reportlab>=4.2,<5",
+
+    # Document AI tagging with Claude (TAGGING_PROVIDER=claude; imported lazily)
+    "anthropic>=1.0,<2",
+    "pypdf>=4,<7",
     "tzdata",
 
     # Security
