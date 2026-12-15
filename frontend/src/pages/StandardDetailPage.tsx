@@ -162,6 +162,11 @@ export function StandardDetailPage() {
               <p className="text-base text-foreground leading-relaxed max-w-2xl">
                 {standard.title}
               </p>
+              {standard.description && (
+                <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+                  {standard.description}
+                </p>
+              )}
             </div>
 
             {standard.external_url && (

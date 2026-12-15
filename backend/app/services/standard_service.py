@@ -17,6 +17,7 @@ from sqlalchemy.orm import aliased
 from app.core.exceptions import AppValidationError, ConflictError, NotFoundError
 from app.core.iso_stages import is_draft_stage
 from app.models.document import Document
+from app.models.document_tag import DocumentTag, DocumentTagStatus
 from app.models.standard import Standard, StandardStatus
 from app.models.standard_history import StandardHistory
 from app.schemas.standard import StandardCreate, StandardGrouped, StandardListItem, StandardVersion
@@ -510,7 +511,22 @@ async def get_purchasability(standard: Standard, db: AsyncSession) -> dict:
     elif document_count == 0 and not standard.is_purchased:
         reason = NO_DOCUMENT_BLOCKED_REASON
 
+    summary_result = await db.execute(
+        select(DocumentTag.summary)
+        .join(Document, Document.id == DocumentTag.document_id)
+        .where(
+            Document.standard_id == standard.id,
+            Document.is_current == True,  # noqa: E712
+            DocumentTag.status == DocumentTagStatus.ok,
+            DocumentTag.summary.is_not(None),
+            DocumentTag.summary != "",
+        )
+        .order_by(DocumentTag.completed_at.desc().nulls_last())
+        .limit(1)
+    )
+
     return {
+        "description": summary_result.scalar_one_or_none(),
         "is_draft": draft,
         "document_count": document_count,
         "can_upload": can_upload,

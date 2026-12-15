@@ -37,6 +37,7 @@ export interface StandardDetail extends Standard {
   external_url: string | null;
   source_feed_id: string | null;
   amendments: Standard[];
+  description: string | null;
 }
 
 export interface HistoryItem {

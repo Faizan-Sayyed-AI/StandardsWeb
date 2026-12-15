@@ -79,6 +79,8 @@ class StandardDetail(BaseModel):
     can_upload: bool = True
     can_purchase: bool = False
     purchase_blocked_reason: str | None = None
+    # Short plain-language summary of the current document, when one exists.
+    description: str | None = None
 
     model_config = {"from_attributes": True}
 
