@@ -8,8 +8,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import {
-  getEventMeta,
-  getSecondaryLine,
+  describeEvent,
   diffFields,
   hasAmendmentFields,
 } from "@/lib/historyEvents";
@@ -41,11 +40,16 @@ const EVENT_DOT_COLORS: Record<string, string> = {
   default: "bg-muted",
 };
 
+function viaLabel(source: string | undefined): string {
+  const v = source?.toLowerCase();
+  return v === "rss" ? "RSS" : v === "system" ? "System" : "Manual";
+}
+
 // ── Event badge: icon + plain-English label + derived secondary line ────────
 
 function EventBadge({ item }: { item: HistoryItem }) {
-  const meta = getEventMeta(item.event_type);
-  const secondary = getSecondaryLine(item);
+  const meta = describeEvent(item);
+  const secondary = meta.detail;
 
   return (
     <div className="flex flex-col items-center gap-1">
@@ -202,7 +206,7 @@ function SnapshotModal({
 }) {
   if (!item) return null;
 
-  const meta = getEventMeta(item.event_type);
+  const meta = describeEvent(item);
   const isRss = item.source?.toLowerCase() === "rss";
   const isInitial = item.old_value === null;
   const isAmendment = item.event_type === "amended" && hasAmendmentFields(item.new_value);
@@ -230,7 +234,7 @@ function SnapshotModal({
                   : "border-brand-line bg-brand-soft text-brand"
                 }`}
             >
-              Via {isRss ? "RSS" : "Manual"}
+              Via {viaLabel(item.source)}
             </span>
           </div>
 
@@ -302,7 +306,7 @@ function TimelineNodeContent({ item, onView }: TimelineNodeContentProps) {
               : "border-brand-line bg-brand-soft text-brand"
             }`}
         >
-          Via {isRss ? "RSS" : "Manual"}
+          Via {viaLabel(item.source)}
         </span>
       </div>
       <p className="text-xs font-semibold text-foreground">{formatDate(item.created_at)}</p>
@@ -378,7 +382,7 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                   >
                     <div
                       className={`h-4 w-4 rounded-full border-2 border-background ${dotColor} shadow-md z-10`}
-                      title={`${getEventMeta(item.event_type).label} · ${formatDateTime(item.created_at)}`}
+                      title={`${describeEvent(item).label} · ${formatDateTime(item.created_at)}`}
                     />
                   </div>
 
@@ -419,7 +423,11 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                 <div className="rounded-lg border border-border bg-muted p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <StatusBadge status={item.event_type} />
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${describeEvent(item).badgeClass}`}
+                      >
+                        {describeEvent(item).label}
+                      </span>
                       <span className="text-xs text-muted-foreground capitalize">
                         via {item.source}
                       </span>
@@ -428,6 +436,9 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                       {formatDateTime(item.created_at)}
                     </time>
                   </div>
+                  {describeEvent(item).detail && (
+                    <p className="mb-2 text-xs text-foreground">{describeEvent(item).detail?.text}</p>
+                  )}
                   <button
                     onClick={() => setOpenItem(item)}
                     className="text-xs font-medium text-brand hover:text-brand transition-colors"

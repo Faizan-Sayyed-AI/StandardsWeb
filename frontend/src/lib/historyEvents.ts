@@ -1,4 +1,5 @@
 import type { HistoryItem } from "@/api/standards";
+import { formatDate } from "@/lib/utils";
 
 export interface EventMeta {
   icon: string;
@@ -94,6 +95,120 @@ export function getSecondaryLine(item: HistoryItem): SecondaryLine | null {
   }
 
   return null;
+}
+
+// ── What a history entry actually means ─────────────────────────────────────
+// The stored event type is coarse ("new", "updated"). The timeline reads
+// better when it says what really happened: a record created by hand, the
+// first time ISO filled in its details, a stage moving, and so on.
+
+export interface EventDescription extends EventMeta {
+  detail: SecondaryLine | null;
+}
+
+const NEUTRAL_BADGE = "border-border-strong bg-foreground/5 text-muted-foreground";
+const SUCCESS_BADGE = "border-success-line bg-success-soft text-success";
+const INFO_BADGE = "border-info-line bg-info-soft text-info";
+
+const str = (v: unknown): string | null => (v == null || v === "" ? null : String(v));
+const short = (v: string, n = 32) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
+
+const CHANGED_FIELD_LABELS: [key: string, label: string][] = [
+  ["title", "Title"],
+  ["status", "Status"],
+  ["edition", "Edition"],
+  ["tc_committee", "Committee"],
+  ["published_date", "Stage date"],
+];
+
+export function describeEvent(item: HistoryItem): EventDescription {
+  const oldV = item.old_value && typeof item.old_value === "object" ? item.old_value : null;
+  const newV = item.new_value ?? {};
+  const base = getEventMeta(item.event_type);
+
+  if (item.event_type === "new") {
+    const meta = { ...base, label: "Added to Library", badgeClass: SUCCESS_BADGE };
+    const notes = item.notes ?? "";
+    if (item.source === "system" || notes.startsWith("Added before history")) {
+      return {
+        ...meta,
+        detail: {
+          text: notes.startsWith("Values as of")
+            ? notes
+            : "Added before history was tracked",
+          italic: true,
+        },
+      };
+    }
+    if (item.source === "rss") {
+      if (newV.status === "withdrawn") {
+        const since = str(newV.published_date);
+        return {
+          ...meta,
+          detail: { text: `already withdrawn${since ? ` (since ${formatDate(since)})` : ""}` },
+        };
+      }
+      const stage = str(newV.stage);
+      return { ...meta, detail: stage ? { text: `Stage ${stage}` } : null };
+    }
+    return { ...meta, detail: null };
+  }
+
+  if (item.event_type === "purchased") {
+    return { ...base, label: "Marked as Purchased", detail: null };
+  }
+
+  if (item.event_type === "status_change" && newV.is_purchased === false) {
+    return { ...base, label: "Purchase Removed", badgeClass: NEUTRAL_BADGE, detail: null };
+  }
+
+  if (item.event_type === "updated" && oldV) {
+    const oldStage = str(oldV.stage);
+    const newStage = str(newV.stage);
+
+    if (oldStage == null && newStage != null) {
+      const published = str(newV.published_date);
+      return {
+        ...base,
+        label: "Details Synced from ISO",
+        badgeClass: NEUTRAL_BADGE,
+        detail: {
+          text: `Stage ${newStage}${published ? ` · Published ${formatDate(published)}` : ""}`,
+        },
+      };
+    }
+
+    if (oldStage != null && newStage != null && oldStage !== newStage) {
+      const effective = str(newV.published_date);
+      return {
+        ...base,
+        label: "Stage Changed",
+        badgeClass: INFO_BADGE,
+        detail: {
+          text: `${oldStage} → ${newStage}${effective ? ` · effective ${formatDate(effective)}` : ""}`,
+        },
+      };
+    }
+
+    const changed = CHANGED_FIELD_LABELS.filter(([key]) => str(oldV[key]) !== str(newV[key]));
+    if (changed.length > 0) {
+      const [key, label] = changed[0];
+      const fmt = (v: unknown) => {
+        const t = str(v);
+        if (t == null) return "—";
+        return key === "published_date" ? formatDate(t) : short(t);
+      };
+      const more = changed.length > 1 ? ` (+${changed.length - 1} more)` : "";
+      return {
+        ...base,
+        label: "Details Changed",
+        badgeClass: NEUTRAL_BADGE,
+        detail: { text: `${label}: ${fmt(oldV[key])} → ${fmt(newV[key])}${more}` },
+      };
+    }
+  }
+
+  return { ...base, detail: getSecondaryLine(item) };
 }
 
 export function diffFields(
