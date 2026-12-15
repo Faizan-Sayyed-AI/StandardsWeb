@@ -253,7 +253,7 @@ export function describeEvent(item: HistoryItem): EventDescription {
         label: "Details Synced from ISO",
         badgeClass: NEUTRAL_BADGE,
         detail: {
-          text: `Stage ${newStage}${published ? ` · Published ${formatDate(published)}` : ""}`,
+          text: `Stage ${newStage}${published ? ` · stage date ${formatDate(published)}` : ""}`,
         },
       };
     }
@@ -265,7 +265,7 @@ export function describeEvent(item: HistoryItem): EventDescription {
         label: "Stage Changed",
         badgeClass: INFO_BADGE,
         detail: {
-          text: `${oldStage} → ${newStage}${effective ? ` · effective ${formatDate(effective)}` : ""}`,
+          text: `${oldStage} → ${newStage}${effective ? ` · stage date ${formatDate(effective)}` : ""}`,
         },
       };
     }

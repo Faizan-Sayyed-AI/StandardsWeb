@@ -43,6 +43,11 @@ const EVENT_DOT_COLORS: Record<string, string> = {
   default: "bg-muted",
 };
 
+/** What the entry's main date means: when the app fetched it, or (researched) when the stage was reached. */
+function dateLabel(item: HistoryItem): string {
+  return isResearched(item) ? "Stage date" : "Fetched";
+}
+
 function viaLabel(item: HistoryItem): string {
   const v = item.source?.toLowerCase();
   return v === "rss" ? "RSS" : v === "system" ? "System" : "Manual";
@@ -261,7 +266,7 @@ function SnapshotModal({
               {meta.label}
             </span>
             <span className="text-xs text-muted-foreground">
-              {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
+              {dateLabel(item)} {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
             </span>
             {!isResearched(item) && (
             <span
@@ -349,10 +354,13 @@ function TimelineNodeContent({ item, onView }: TimelineNodeContentProps) {
           </span>
         )}
       </div>
-      <p className="text-xs font-semibold text-foreground">{displayDate(item)}</p>
-      {!isResearched(item) && (
-        <p className="text-[10px] text-muted-foreground">{formatTime(item.created_at)}</p>
-      )}
+      <div>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{dateLabel(item)}</p>
+        <p className="text-xs font-semibold text-foreground">{displayDate(item)}</p>
+        {!isResearched(item) && (
+          <p className="text-[10px] text-muted-foreground">{formatTime(item.created_at)}</p>
+        )}
+      </div>
       <button
         onClick={onView}
         className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -445,7 +453,7 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                   >
                     <div
                       className={`h-4 w-4 rounded-full border-2 border-background ${dotColor} shadow-md z-10`}
-                      title={`${describeEvent(item).label} · ${formatDateTime(item.created_at)}`}
+                      title={`${describeEvent(item).label} · ${dateLabel(item)} ${isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}`}
                     />
                   </div>
 
@@ -498,7 +506,7 @@ export function ChangeHistoryTimeline({ items }: { items: HistoryItem[] }) {
                       )}
                     </div>
                     <time className="text-xs text-muted-foreground">
-                      {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
+                      {dateLabel(item)} {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
                     </time>
                   </div>
                   {describeEvent(item).detail && (
