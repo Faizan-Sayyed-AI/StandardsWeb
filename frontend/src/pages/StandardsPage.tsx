@@ -43,6 +43,9 @@ const SORT_OPTIONS = [
   { value: "title", label: "Title" },
 ];
 
+// Only offered while searching: orders results by how well they match (BM25).
+const RELEVANCE_OPTION = { value: "relevance", label: "Relevance" };
+
 const STANDARDS_BODY_OPTIONS = ["ISO", "IEC", "IEEE", "ASTM", "Other"];
 
 const DEFAULT_CREATE_FORM: StandardCreatePayload = {
@@ -66,16 +69,24 @@ export function StandardsPage() {
 
   const qp = (key: string, fallback = "") => searchParams.get(key) ?? fallback;
 
+  const search = qp("q");
+  // While a search is active the best match comes first, unless the user has
+  // picked a sort of their own (it is kept in the URL, so it sticks).
+  const searching = search.trim() !== "";
+
   const params: StandardsListParams = {
     page: Number(qp("page", "1")) || 1,
     page_size: Number(qp("page_size", "25")) || 25,
-    sort_by: qp("sort_by", "published_date"),
+    // "relevance" only means something while searching; fall back once it is cleared.
+    sort_by:
+      !searching && qp("sort_by") === "relevance"
+        ? "published_date"
+        : qp("sort_by", searching ? "relevance" : "published_date"),
     sort_order: qp("sort_order", "desc") === "asc" ? "asc" : "desc",
     is_purchased: searchParams.has("purchased")
       ? searchParams.get("purchased") === "true"
       : undefined,
   };
-  const search = qp("q");
   const showFilters = qp("filters") === "1";
   const committeeFilter = qp("committee");
   const stageFilter = qp("stage");
@@ -371,14 +382,14 @@ export function StandardsPage() {
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground font-medium">Sort by</p>
                 <div className="flex gap-1.5 flex-wrap">
-                  {SORT_OPTIONS.map((opt) => (
+                  {(searching ? [RELEVANCE_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS).map((opt) => (
                     <button
                       key={opt.value}
                       onClick={() => updateSort(opt.value)}
                       className={`flex items-center gap-1 ${filterPill(params.sort_by === opt.value)}`}
                     >
                       {opt.label}
-                      {params.sort_by === opt.value && renderSortIcon(opt.value)}
+                      {params.sort_by === opt.value && opt.value !== "relevance" && renderSortIcon(opt.value)}
                     </button>
                   ))}
                 </div>
