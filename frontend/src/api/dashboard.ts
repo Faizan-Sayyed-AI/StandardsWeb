@@ -14,7 +14,8 @@ export interface DashboardStats {
   total_feeds: number;
   enabled_feeds: number;
   events_last_7_days: number;
-  unread_notifications: number;
+  open_alerts: number;
+  critical_open_alerts: number;
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {

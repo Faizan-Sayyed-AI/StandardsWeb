@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
   BarChart3,
+  BellRing,
   BookOpen,
   Calendar,
   ChevronLeft,
@@ -15,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/useAuth";
 import { useQuery } from "@tanstack/react-query";
-import { getUnreadCount } from "@/api/notifications";
+import { getAlertSummary } from "@/api/alerts";
 
 interface NavItem {
   label: string;
@@ -33,6 +34,7 @@ interface SidebarProps {
 const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: BarChart3 },
   { label: "Standards", href: "/standards", icon: BookOpen },
+  { label: "Alerts", href: "/alerts", icon: BellRing },
   { label: "Feeds", href: "/feeds", icon: Rss, adminOnly: true },
   { label: "Feed schedule", href: "/schedule", icon: Calendar, adminOnly: true },
   { label: "Distribution lists", href: "/admin/distribution-lists", icon: Mail, adminOnly: true },
@@ -45,8 +47,8 @@ const navItems: NavItem[] = [
 export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
   const { user, isAdmin } = useAuth();
   const { data } = useQuery({
-    queryKey: ["notifications", "count"],
-    queryFn: getUnreadCount,
+    queryKey: ["alerts", "summary"],
+    queryFn: getAlertSummary,
     refetchInterval: 30_000,
     enabled: !!user,
   });
@@ -66,7 +68,9 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
               collapsed && "justify-center", isActive ? "bg-gold text-foreground" : "text-muted-foreground hover:bg-muted")}>
             <Icon className="h-4 w-4 shrink-0" />
             {!collapsed && label}
-            {!collapsed && href === "/dashboard" && !!data?.unread && <span className="ml-auto text-xs">{data.unread}</span>}
+            {!collapsed && href === "/alerts" && !!data?.open && (
+              <span className={cn("ml-auto rounded-full px-1.5 text-xs font-semibold text-white", data.critical_open ? "bg-danger" : "bg-warning")}>{data.open}</span>
+            )}
           </NavLink>
         ))}
       </nav>

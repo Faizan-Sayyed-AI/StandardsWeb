@@ -186,53 +186,55 @@ You received this because your email is mapped to these lifecycle events.
 
 
 async def _send_bulk_notification_async(event_type: str, standard_id: str, triggered_by_id: str | None = None) -> dict:
+    """Raise in-app alerts (only for standards we hold) and queue the email notification."""
     from app.database import async_session_factory
     from app.models.user import User
     from app.models.standard import Standard
-    from app.models.notification import Notification, NotificationSeverity
+    from app.models.notification import Notification
+    from app.services import alert_service
     from sqlalchemy import select
 
+    alerts_created = 0
     async with async_session_factory() as db:
-        # Get standard details
         standard_uuid = uuid.UUID(standard_id)
         standard = await db.get(Standard, standard_uuid)
         if not standard:
             log.error("send_bulk_notification_standard_not_found", standard_id=standard_id)
             return {"status": "error", "reason": "standard_not_found"}
 
-        # Get all active users
-        res = await db.execute(select(User).where(User.is_active == True))
-        active_users = res.scalars().all()
+        # An alert is only for something happening to a standard we have purchased.
+        held = None
+        if event_type in alert_service.ALERT_EVENTS:
+            held = await alert_service.held_reference(db, standard)
 
-        # Set title and body depending on event
-        title, body = get_notification_content(event_type, standard)
-        severity = NotificationSeverity.info
-        if event_type in ("withdrawn", "replaced"):
-            severity = NotificationSeverity.warning
+        if held is not None:
+            res = await db.execute(select(User).where(User.is_active == True))  # noqa: E712
+            active_users = res.scalars().all()
+            title, body = alert_service.alert_content(event_type, standard, held)
+            severity = alert_service.severity_for(event_type)
+            for u in active_users:
+                db.add(
+                    Notification(
+                        user_id=u.id,
+                        event_type=event_type,
+                        severity=severity,
+                        title=title,
+                        body=body,
+                        related_standard_id=standard.id,
+                        is_read=False,
+                    )
+                )
+            await db.commit()
+            alerts_created = len(active_users)
+            log.info("alerts_created", count=alerts_created, event_type=event_type, held=held)
 
-        # Add Notification in-app records
-        for u in active_users:
-            notif = Notification(
-                user_id=u.id,
-                event_type=event_type,
-                severity=severity,
-                title=title,
-                body=body,
-                related_standard_id=standard.id,
-                is_read=False,
-            )
-            db.add(notif)
-
-        await db.commit()
-        log.info("send_bulk_notification_in_app_created", count=len(active_users), event_type=event_type)
-
-    # Dispatch email notifications
+    # Email notifications (distribution lists) are independent of alerts.
     send_email_notification.delay({
         "event_type": event_type,
         "standard_id": standard_id,
         "triggered_by_id": triggered_by_id,
     })
-    return {"status": "ok", "in_app_count": len(active_users)}
+    return {"status": "ok", "alerts_created": alerts_created}
 
 
 async def _send_email_notification_async(

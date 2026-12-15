@@ -6,7 +6,6 @@ Responsibilities:
   - upload_document()     — validate MIME, compute SHA-256, check duplicate,
                             auto-assign version_number, flip is_current,
                             save to storage backend, write audit log,
-                            create in-app notifications for all active users
   - get_download_info()   — verify doc exists, return (Document, download_url)
   - soft_delete_document()— set is_current=False, write audit log
 
@@ -16,7 +15,6 @@ PRD §3.4, §11, §14 rules enforced here:
   - Allowed MIME types: PDF, DOCX, XLSX (magic-byte validated)
   - Storage path: standards/{standard_id}/{version}_{filename}
   - Deletion is soft-only (is_current=False); file remains in storage
-  - Upload triggers in-app notifications for all active users (M4 scope)
   - Email delivery is M5
 """
 
@@ -38,9 +36,7 @@ from app.core.exceptions import (
 )
 from app.core.storage import compute_sha256, get_storage_backend
 from app.models.document import Document
-from app.models.notification import Notification, NotificationSeverity
 from app.models.standard import Standard
-from app.models.user import User
 from app.services import document_tag_service
 from app.services.audit_service import write_audit_log
 
@@ -105,7 +101,6 @@ async def upload_document(
     6. Persist file to storage backend.
     7. Insert Document row.
     8. Write audit log.
-    9. Create in-app Notification for every active user.
 
     Raises:
         NotFoundError       if the standard does not exist.
@@ -248,13 +243,6 @@ async def upload_document(
         ip_address=ip_address,
     )
 
-    # 9. In-app notifications for all active users
-    await _notify_all_users_document_uploaded(
-        db,
-        standard=standard,
-        document=doc,
-    )
-
     await db.commit()
 
     # 10. Enqueue email notifications to distribution lists
@@ -282,62 +270,6 @@ async def upload_document(
     )
 
     return doc
-
-
-async def _notify_all_users_document_uploaded(
-    db: AsyncSession,
-    *,
-    standard: Standard,
-    document: Document,
-) -> None:
-    """Create an in-app Notification row for every active user (M4 scope).
-
-    Email delivery is handled by the M5 Celery task. This function only
-    writes in-app notification rows to the `notifications` table.
-    """
-    active_users_result = await db.execute(
-        select(User).where(User.is_active == True)  # noqa: E712
-    )
-    active_users = active_users_result.scalars().all()
-
-    title = f"Document uploaded: {standard.iso_reference}"
-    body = (
-        f"A new document version (v{document.version_number}) has been uploaded "
-        f"for {standard.iso_reference} — {standard.title}.\n"
-        f"File: {document.filename} ({_human_file_size(document.file_size_bytes)})"
-    )
-
-    for user in active_users:
-        notification = Notification(
-            user_id=user.id,
-            event_type="document_uploaded",
-            severity=NotificationSeverity.info,
-            title=title,
-            body=body,
-            related_standard_id=standard.id,
-            is_read=False,
-        )
-        db.add(notification)
-
-    # Bulk flush in one round-trip (already inside the upload transaction)
-    await db.flush()
-    log.info(
-        "document.notifications_created",
-        count=len(active_users),
-        standard_id=str(standard.id),
-        document_id=str(document.id),
-    )
-
-
-def _human_file_size(size_bytes: int) -> str:
-    """Format bytes as a human-readable string."""
-    for unit in ("B", "KB", "MB", "GB"):
-        if size_bytes < 1024:
-            return f"{size_bytes:.0f} {unit}"
-        size_bytes //= 1024
-    return f"{size_bytes:.0f} TB"
-
-
 async def get_download_info(
     document_id: uuid.UUID,
     db: AsyncSession,

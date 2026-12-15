@@ -2,7 +2,7 @@ import { Suspense, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
-import { NotificationBell } from "@/components/NotificationBell";
+import { AlertBell } from "@/components/AlertBell";
 import { useAuth } from "@/contexts/useAuth";
 import { Button } from "@/components/ui/button";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -45,7 +45,7 @@ export function Layout() {
             <span className="text-sm font-semibold">StandardSphere</span>
           </div>
           <div className="flex items-center gap-2">
-            <NotificationBell />
+            <AlertBell />
             <Button variant="ghost" onClick={logout}><LogOut size={16} /><span className="ml-2">Sign out</span></Button>
           </div>
         </header>

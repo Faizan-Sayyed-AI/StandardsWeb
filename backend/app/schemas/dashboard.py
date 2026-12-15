@@ -25,7 +25,8 @@ class DashboardStats(BaseModel):
     total_feeds: int
     enabled_feeds: int
     events_last_7_days: int
-    unread_notifications: int
+    open_alerts: int
+    critical_open_alerts: int
 
 
 class RecentEvent(BaseModel):

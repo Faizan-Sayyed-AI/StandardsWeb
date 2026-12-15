@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  BellRing,
+  ShieldAlert,
   BookOpen,
   CheckCircle2,
   Rss,
@@ -13,7 +15,7 @@ import {
 } from "lucide-react";
 import { getDashboardStats, getRecentEvents } from "@/api/dashboard";
 import { listFeeds } from "@/api/feeds";
-import { listNotifications } from "@/api/notifications";
+import { listAlerts } from "@/api/alerts";
 import { StatListDialog, type StatListRow } from "@/components/StatListDialog";
 import { listStandards } from "@/api/standards";
 import { getWorkerStatus } from "@/api/admin";
@@ -120,7 +122,7 @@ export function DashboardPage() {
     enabled: openStat === "purchased",
   });
   const feedsList = useQuery({
-    queryKey: ["dashboard", "list", isAdmin ? "feeds" : "unread"],
+    queryKey: ["dashboard", "list", isAdmin ? "feeds" : "alerts"],
     queryFn: async () => {
       if (isAdmin) {
         const p = await listFeeds(1, 100);
@@ -135,15 +137,15 @@ export function DashboardPage() {
           })),
         };
       }
-      const p = await listNotifications(1, LIST, true);
+      const p = await listAlerts("open", 1, LIST);
       return {
         total: p.total,
-        rows: p.items.map<StatListRow>((n) => ({
-          key: n.id,
-          to: n.related_standard_id ? `/standards/${n.related_standard_id}` : undefined,
-          primary: n.title,
-          secondary: n.body,
-          meta: timeAgo(n.created_at),
+        rows: p.items.map<StatListRow>((a) => ({
+          key: a.id,
+          to: a.standard_id ? `/standards/${a.standard_id}` : undefined,
+          primary: a.title,
+          secondary: a.body,
+          meta: timeAgo(a.created_at),
         })),
       };
     },
@@ -169,6 +171,21 @@ export function DashboardPage() {
       <h1 className="text-2xl font-bold">Dashboard</h1>
 
       {statsFailed && !stats && <QueryError subject="dashboard statistics" onRetry={retryStats} />}
+      {!!stats?.critical_open_alerts && (
+        <Link
+          to="/alerts"
+          className="flex items-center gap-3 rounded-xl border border-danger-line border-l-4 border-l-danger bg-danger-soft p-4 hover:opacity-90"
+        >
+          <ShieldAlert className="h-5 w-5 shrink-0 text-danger" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-danger">
+              {stats.critical_open_alerts} critical alert{stats.critical_open_alerts === 1 ? "" : "s"}: a standard you hold was withdrawn or replaced
+            </p>
+            <p className="text-sm text-muted-foreground">Open the Alerts page to review and acknowledge.</p>
+          </div>
+          <span className="text-sm font-medium text-danger">Review →</span>
+        </Link>
+      )}
       {/* Stats grid */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -188,9 +205,9 @@ export function DashboardPage() {
           onClick={() => setOpenStat("purchased")}
         />
         <StatCard
-          label={isAdmin ? "Active feeds" : "Unread notifications"}
-          value={isAdmin ? stats?.enabled_feeds : stats?.unread_notifications}
-          icon={Rss}
+          label={isAdmin ? "Active feeds" : "Open alerts"}
+          value={isAdmin ? stats?.enabled_feeds : stats?.open_alerts}
+          icon={isAdmin ? Rss : BellRing}
           tone="info"
           sub={isAdmin ? `${stats?.total_feeds ?? "—"} total configured` : undefined}
           onClick={() => setOpenStat("feeds")}
@@ -229,12 +246,12 @@ export function DashboardPage() {
       <StatListDialog
         open={openStat === "feeds"}
         onOpenChange={(o) => !o && setOpenStat(null)}
-        title={isAdmin ? "Active feeds" : "Unread notifications"}
+        title={isAdmin ? "Active feeds" : "Open alerts"}
         rows={feedsList.data?.rows}
         total={feedsList.data?.total}
         isLoading={feedsList.isLoading}
         isError={feedsList.isError}
-        viewAll={isAdmin ? { to: "/feeds", label: "Manage feeds" } : undefined}
+        viewAll={isAdmin ? { to: "/feeds", label: "Manage feeds" } : { to: "/alerts", label: "Open the Alerts page" }}
       />
       <StatListDialog
         open={openStat === "events"}
@@ -395,9 +412,9 @@ export function DashboardPage() {
                 <span className="tabular font-medium text-foreground">{stats?.total_feeds ?? "—"}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Unread alerts</span>
+                <span className="text-muted-foreground">Open alerts</span>
                 <span className="tabular font-semibold text-warning">
-                  {stats?.unread_notifications ?? "—"}
+                  {stats?.open_alerts ?? "—"}
                 </span>
               </div>
             </CardContent>

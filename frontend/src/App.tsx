@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Layout } from "@/components/Layout";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { AlertsPage } from "@/pages/AlertsPage";
 import { SchedulePage } from "@/pages/SchedulePage";
 import { SMTPConfigPage } from "@/pages/SMTPConfigPage";
 import { DocumentTaggingConfigPage } from "@/pages/DocumentTaggingConfigPage";
@@ -54,6 +55,7 @@ export default function App() {
               {/* Protected routes — use Layout which renders <Outlet /> for page content */}
               <Route element={<ProtectedLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/alerts" element={<AlertsPage />} />
                 <Route path="/standards" element={<StandardsPage />} />
                 <Route path="/standards/:id" element={<StandardDetailPage />} />
 

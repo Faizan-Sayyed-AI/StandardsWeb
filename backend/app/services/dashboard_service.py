@@ -12,8 +12,8 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.notification import Notification
 from app.models.rss_feed import RssFeed
+from app.services import alert_service
 from app.models.standard import Standard, StandardStatus
 from app.models.standard_history import StandardHistory
 from app.schemas.dashboard import DashboardStats, RecentEvent
@@ -99,14 +99,8 @@ async def get_dashboard_stats(user_id: uuid.UUID, db: AsyncSession) -> Dashboard
     )
     events_last_7_days: int = events_r.scalar_one()
 
-    # Unread notifications for current user
-    unread_r = await db.execute(
-        select(func.count(Notification.id)).where(
-            Notification.user_id == user_id,
-            Notification.is_read == False,  # noqa: E712
-        )
-    )
-    unread_notifications: int = unread_r.scalar_one()
+    # Open alerts for the current user (something happened to a standard we hold)
+    alerts = await alert_service.alert_summary(user_id, db)
 
     return DashboardStats(
         total_standards=total_standards,
@@ -116,7 +110,8 @@ async def get_dashboard_stats(user_id: uuid.UUID, db: AsyncSession) -> Dashboard
         total_feeds=total_feeds,
         enabled_feeds=enabled_feeds,
         events_last_7_days=events_last_7_days,
-        unread_notifications=unread_notifications,
+        open_alerts=alerts["open"],
+        critical_open_alerts=alerts["critical_open"],
     )
 
 

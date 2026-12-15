@@ -2,13 +2,13 @@
 API v1 router assembly.
 
 Imports all resource routers and includes them under the /api/v1 prefix.
-Additional routers (feeds, standards, documents, notifications, admin)
+Additional routers (feeds, standards, documents, alerts, admin)
 are added here in their respective milestones (M2–M6).
 """
 
 from fastapi import APIRouter
 
-from app.api.v1 import admin, api_keys, auth, dashboard, documents, distribution_lists, feeds, notifications, standards, users
+from app.api.v1 import admin, alerts, api_keys, auth, dashboard, documents, distribution_lists, feeds, standards, users
 
 router = APIRouter(prefix="/api/v1")
 
@@ -22,7 +22,7 @@ router.include_router(api_keys.router)
 
 # ── M3: Core UI API endpoints ─────────────────────────────────────────────────
 router.include_router(standards.router)
-router.include_router(notifications.router)
+router.include_router(alerts.router)
 router.include_router(dashboard.router)
 
 # ── M4: Document Management ──────────────────────────────────────────────────
