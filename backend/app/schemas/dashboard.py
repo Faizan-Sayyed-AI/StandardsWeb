@@ -4,6 +4,9 @@ Pydantic schema for the dashboard stats endpoint (M3).
 GET /dashboard/stats → DashboardStats
 """
 
+import uuid
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -23,3 +26,19 @@ class DashboardStats(BaseModel):
     enabled_feeds: int
     events_last_7_days: int
     unread_notifications: int
+
+
+class RecentEvent(BaseModel):
+    """One change event in the last N days, with its standard's identity."""
+
+    id: uuid.UUID
+    standard_id: uuid.UUID
+    iso_reference: str
+    title: str
+    event_type: str
+    created_at: datetime
+
+
+class RecentEventsResponse(BaseModel):
+    items: list[RecentEvent]
+    total: int

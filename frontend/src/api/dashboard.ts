@@ -21,3 +21,23 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const { data } = await api.get<DashboardStats>("/api/v1/dashboard/stats");
   return data;
 }
+
+export interface RecentEvent {
+  id: string;
+  standard_id: string;
+  iso_reference: string;
+  title: string;
+  event_type: string;
+  created_at: string;
+}
+
+export async function getRecentEvents(
+  days = 7,
+  limit = 50
+): Promise<{ items: RecentEvent[]; total: number }> {
+  const { data } = await api.get<{ items: RecentEvent[]; total: number }>(
+    "/api/v1/dashboard/events",
+    { params: { days, limit } }
+  );
+  return data;
+}

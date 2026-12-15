@@ -16,7 +16,7 @@ from app.models.notification import Notification
 from app.models.rss_feed import RssFeed
 from app.models.standard import Standard, StandardStatus
 from app.models.standard_history import StandardHistory
-from app.schemas.dashboard import DashboardStats
+from app.schemas.dashboard import DashboardStats, RecentEvent
 from app.services.standard_service import library_parents_subquery
 
 log = structlog.get_logger(__name__)
@@ -118,3 +118,37 @@ async def get_dashboard_stats(user_id: uuid.UUID, db: AsyncSession) -> Dashboard
         events_last_7_days=events_last_7_days,
         unread_notifications=unread_notifications,
     )
+
+
+async def get_recent_events(db: AsyncSession, *, days: int = 7, limit: int = 50) -> tuple[list[RecentEvent], int]:
+    """Newest-first change events from the last `days` days, plus the full count."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    total = (
+        await db.execute(select(func.count(StandardHistory.id)).where(StandardHistory.created_at >= since))
+    ).scalar_one()
+    rows = await db.execute(
+        select(
+            StandardHistory.id,
+            StandardHistory.standard_id,
+            Standard.iso_reference,
+            Standard.title,
+            StandardHistory.event_type,
+            StandardHistory.created_at,
+        )
+        .join(Standard, Standard.id == StandardHistory.standard_id)
+        .where(StandardHistory.created_at >= since)
+        .order_by(StandardHistory.created_at.desc())
+        .limit(limit)
+    )
+    items = [
+        RecentEvent(
+            id=r.id,
+            standard_id=r.standard_id,
+            iso_reference=r.iso_reference,
+            title=r.title,
+            event_type=str(getattr(r.event_type, "value", r.event_type)),
+            created_at=r.created_at,
+        )
+        for r in rows.all()
+    ]
+    return items, total

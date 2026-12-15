@@ -1,5 +1,6 @@
 import { QueryError } from "@/components/QueryError";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -10,7 +11,10 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import { getDashboardStats } from "@/api/dashboard";
+import { getDashboardStats, getRecentEvents } from "@/api/dashboard";
+import { listFeeds } from "@/api/feeds";
+import { listNotifications } from "@/api/notifications";
+import { StatListDialog, type StatListRow } from "@/components/StatListDialog";
 import { listStandards } from "@/api/standards";
 import { getWorkerStatus } from "@/api/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,15 +38,17 @@ function StatCard({
   icon: Icon,
   tone,
   sub,
+  onClick,
 }: {
   label: string;
   value: number | undefined;
   icon: React.ComponentType<{ className?: string }>;
   tone: keyof typeof STAT_TONES;
   sub?: string;
+  onClick?: () => void;
 }) {
-  return (
-    <Card>
+  const content = (
+    <Card className={onClick ? "transition-colors group-hover:border-brand-line group-focus-visible:ring-2 group-focus-visible:ring-ring" : undefined}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -67,10 +73,20 @@ function StatCard({
       </CardContent>
     </Card>
   );
+  return onClick ? (
+    <button type="button" onClick={onClick} className="group block w-full cursor-pointer rounded-xl text-left focus:outline-none">
+      {content}
+    </button>
+  ) : (
+    content
+  );
 }
+
+type StatKey = "total" | "purchased" | "feeds" | "events";
 
 export function DashboardPage() {
   const { isAdmin } = useAuth();
+  const [openStat, setOpenStat] = useState<StatKey | null>(null);
 
   const { data: stats, isError: statsFailed, refetch: retryStats } = useQuery({
     queryKey: ["dashboard", "stats"],
@@ -89,6 +105,65 @@ export function DashboardPage() {
     enabled: isAdmin,
   });
 
+  // Each list loads only while its modal is open.
+  const LIST = 15;
+  const totalList = useQuery({
+    queryKey: ["dashboard", "list", "total"],
+    queryFn: () =>
+      listStandards({ page: 1, page_size: LIST, require_edition: true, sort_by: "updated_at", sort_order: "desc" }),
+    enabled: openStat === "total",
+  });
+  const purchasedList = useQuery({
+    queryKey: ["dashboard", "list", "purchased"],
+    queryFn: () =>
+      listStandards({ page: 1, page_size: LIST, is_purchased: true, sort_by: "updated_at", sort_order: "desc", grouped: false }),
+    enabled: openStat === "purchased",
+  });
+  const feedsList = useQuery({
+    queryKey: ["dashboard", "list", isAdmin ? "feeds" : "unread"],
+    queryFn: async () => {
+      if (isAdmin) {
+        const p = await listFeeds(1, 100);
+        const enabled = p.items.filter((f) => f.is_enabled);
+        return {
+          total: enabled.length,
+          rows: enabled.slice(0, LIST).map<StatListRow>((f) => ({
+            key: f.id,
+            primary: f.name,
+            secondary: f.tc_committee ? `Committee ${f.tc_committee}` : f.url,
+            meta: f.last_polled_at ? `polled ${timeAgo(f.last_polled_at)}` : "never polled",
+          })),
+        };
+      }
+      const p = await listNotifications(1, LIST, true);
+      return {
+        total: p.total,
+        rows: p.items.map<StatListRow>((n) => ({
+          key: n.id,
+          to: n.related_standard_id ? `/standards/${n.related_standard_id}` : undefined,
+          primary: n.title,
+          secondary: n.body,
+          meta: timeAgo(n.created_at),
+        })),
+      };
+    },
+    enabled: openStat === "feeds",
+  });
+  const eventsList = useQuery({
+    queryKey: ["dashboard", "list", "events"],
+    queryFn: () => getRecentEvents(7, 50),
+    enabled: openStat === "events",
+  });
+
+  const stdRows = (items: { id: string; iso_reference: string; title: string; tc_committee: string | null; status: string }[] | undefined) =>
+    items?.map<StatListRow>((s) => ({
+      key: s.id,
+      to: `/standards/${s.id}`,
+      primary: s.iso_reference,
+      secondary: s.title,
+      meta: [s.tc_committee, s.status].filter(Boolean).join(" · "),
+    }));
+
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">Dashboard</h1>
@@ -102,6 +177,7 @@ export function DashboardPage() {
           icon={BookOpen}
           tone="brand"
           sub={`${stats?.active_standards ?? "—"} active`}
+          onClick={() => setOpenStat("total")}
         />
         <StatCard
           label="Purchased"
@@ -109,6 +185,7 @@ export function DashboardPage() {
           icon={ShoppingCart}
           tone="success"
           sub="all editions owned"
+          onClick={() => setOpenStat("purchased")}
         />
         <StatCard
           label={isAdmin ? "Active feeds" : "Unread notifications"}
@@ -116,14 +193,65 @@ export function DashboardPage() {
           icon={Rss}
           tone="info"
           sub={isAdmin ? `${stats?.total_feeds ?? "—"} total configured` : undefined}
+          onClick={() => setOpenStat("feeds")}
         />
         <StatCard
           label="Events (7 days)"
           value={stats?.events_last_7_days}
           icon={TrendingUp}
           tone="violet"
+          onClick={() => setOpenStat("events")}
         />
       </div>
+
+      <StatListDialog
+        open={openStat === "total"}
+        onOpenChange={(o) => !o && setOpenStat(null)}
+        title="Total standards"
+        description="Most recently updated first."
+        rows={stdRows(totalList.data?.items)}
+        total={totalList.data?.total}
+        isLoading={totalList.isLoading}
+        isError={totalList.isError}
+        viewAll={{ to: "/standards", label: "Open the Standards page" }}
+      />
+      <StatListDialog
+        open={openStat === "purchased"}
+        onOpenChange={(o) => !o && setOpenStat(null)}
+        title="Purchased standards"
+        description="Every purchased edition, most recently updated first."
+        rows={stdRows(purchasedList.data?.items)}
+        total={purchasedList.data?.total}
+        isLoading={purchasedList.isLoading}
+        isError={purchasedList.isError}
+        viewAll={{ to: "/standards", label: "Open the Standards page" }}
+      />
+      <StatListDialog
+        open={openStat === "feeds"}
+        onOpenChange={(o) => !o && setOpenStat(null)}
+        title={isAdmin ? "Active feeds" : "Unread notifications"}
+        rows={feedsList.data?.rows}
+        total={feedsList.data?.total}
+        isLoading={feedsList.isLoading}
+        isError={feedsList.isError}
+        viewAll={isAdmin ? { to: "/feeds", label: "Manage feeds" } : undefined}
+      />
+      <StatListDialog
+        open={openStat === "events"}
+        onOpenChange={(o) => !o && setOpenStat(null)}
+        title="Events in the last 7 days"
+        description="Newest first."
+        rows={eventsList.data?.items.map<StatListRow>((e) => ({
+          key: e.id,
+          to: `/standards/${e.standard_id}`,
+          primary: e.iso_reference,
+          secondary: e.title,
+          meta: `${e.event_type.replace("_", " ")} · ${timeAgo(e.created_at)}`,
+        }))}
+        total={eventsList.data?.total}
+        isLoading={eventsList.isLoading}
+        isError={eventsList.isError}
+      />
 
       {/* Recently updated standards */}
       <div className="grid gap-6 lg:grid-cols-3">
