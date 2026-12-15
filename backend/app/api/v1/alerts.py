@@ -34,6 +34,7 @@ def _to_response(alert: Notification, standard: Standard | None) -> AlertRespons
         event_type=alert.event_type,
         severity=alert.severity,
         title=alert.title,
+        label=alert_service.alert_label(alert.title),
         body=alert.body,
         is_acknowledged=alert.is_read,
         created_at=alert.created_at,

@@ -121,7 +121,40 @@ const CHANGED_FIELD_LABELS: [key: string, label: string][] = [
   ["published_date", "Stage date"],
 ];
 
+// ── Entries researched from public sources ──────────────────────────────────
+// These carry the real date of an event (a publication, an amendment, a
+// withdrawal) that happened long before the app saw the standard. They are
+// marked by a milestone in new_value and a note starting "Researched".
+
+export function isResearched(item: HistoryItem): boolean {
+  const v = item.new_value as Record<string, unknown> | null;
+  return !!v && typeof v.milestone === "string" && (item.notes ?? "").startsWith("Researched");
+}
+
+/** The date to show: precise entries use the day, others only what is actually known. */
+export function displayDate(item: HistoryItem): string {
+  if (!isResearched(item)) return formatDate(item.created_at);
+  const v = item.new_value as Record<string, unknown>;
+  const iso = str(v.date);
+  if (!iso) return formatDate(item.created_at);
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (v.date_precision === "year") return String(d.getUTCFullYear());
+  if (v.date_precision === "month") {
+    return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  }
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 export function describeEvent(item: HistoryItem): EventDescription {
+  if (isResearched(item)) {
+    const v = item.new_value as Record<string, unknown>;
+    const base = getEventMeta(item.event_type);
+    const badgeClass = v.milestone === "edition_published" ? SUCCESS_BADGE
+      : v.milestone === "confirmed" || v.milestone === "under_revision" ? NEUTRAL_BADGE
+      : base.badgeClass;
+    const detail = str(v.detail);
+    return { ...base, label: str(v.label) ?? base.label, badgeClass, detail: detail ? { text: detail } : null };
+  }
   const oldV = item.old_value && typeof item.old_value === "object" ? item.old_value : null;
   const newV = item.new_value ?? {};
   const base = getEventMeta(item.event_type);

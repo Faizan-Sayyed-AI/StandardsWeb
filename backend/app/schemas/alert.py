@@ -20,6 +20,7 @@ class AlertResponse(BaseModel):
     event_type: str
     severity: NotificationSeverity
     title: str
+    label: str
     body: str
     is_acknowledged: bool
     created_at: datetime

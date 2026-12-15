@@ -18,9 +18,9 @@ import { cn, timeAgo } from "@/lib/utils";
 const EVENT_LABEL: Record<string, string> = {
   withdrawn: "Withdrawn",
   replaced: "Replaced",
-  updated: "Revised",
+  updated: "Details changed",
   amended: "Amended",
-  status_change: "Status change",
+  status_change: "Stage changed",
 };
 
 function AlertCard({ alert, onAcknowledge, busy }: { alert: Alert; onAcknowledge: () => void; busy: boolean }) {
@@ -47,7 +47,7 @@ function AlertCard({ alert, onAcknowledge, busy }: { alert: Alert; onAcknowledge
               critical ? "bg-danger text-white" : "bg-warning text-white"
             )}
           >
-            {EVENT_LABEL[alert.event_type] ?? alert.event_type}
+            {alert.label || (EVENT_LABEL[alert.event_type] ?? alert.event_type)}
           </span>
           {alert.standard_id ? (
             <Link to={`/standards/${alert.standard_id}`} className="font-semibold text-foreground hover:underline">

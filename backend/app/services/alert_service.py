@@ -36,23 +36,107 @@ def severity_for(event_type: str) -> NotificationSeverity:
     return NotificationSeverity.critical if event_type in CRITICAL_EVENTS else NotificationSeverity.warning
 
 
-def alert_content(event_type: str, standard: Standard, held_reference: str | None) -> tuple[str, str]:
+_DETAIL_FIELDS = (
+    ("title", "Title"),
+    ("status", "Status"),
+    ("edition", "Edition"),
+    ("tc_committee", "Committee"),
+    ("published_date", "Stage date"),
+)
+
+
+def _clip(value, limit: int = 60) -> str:
+    text = "—" if value in (None, "") else str(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def classify_change(event_type: str, old: dict | None, new: dict | None) -> dict | None:
+    """
+    Work out what an "updated" history entry really means, or None if it is not
+    worth an alert. Other event types pass straight through.
+
+    * first time ISO fills in a record's empty stage -> not a change, no alert
+    * stage moved (and the standard is now withdrawn) -> a withdrawal
+    * stage moved                                      -> a stage change
+    * a title/edition/committee/date changed           -> a details change
+    * an ASTM edition replaced by a newer one          -> a revision
+    """
+    if event_type != "updated":
+        return {"event_type": event_type}
+    old, new = old or {}, new or {}
+
+    if "previous_edition" in old:
+        return {"event_type": "updated", "kind": "revised"}
+
+    old_stage, new_stage = old.get("stage"), new.get("stage")
+    if "stage" in old and not old_stage and new_stage:
+        return None
+
+    if old_stage and new_stage and old_stage != new_stage:
+        if new.get("status") == "withdrawn" and old.get("status") != "withdrawn":
+            return {"event_type": "withdrawn"}
+        return {
+            "event_type": "status_change",
+            "old_stage": old_stage,
+            "new_stage": new_stage,
+            "stage_name": new.get("stage_name"),
+        }
+
+    for key, label in _DETAIL_FIELDS:
+        if old.get(key) != new.get(key) and (old.get(key) or new.get(key)):
+            return {
+                "event_type": "updated",
+                "kind": "details",
+                "field": label,
+                "old": old.get(key),
+                "new": new.get(key),
+            }
+    return None
+
+
+def alert_label(title: str) -> str:
+    """Short name of the alert kind, taken from its title ("Stage changed: ISO 1" -> "Stage changed")."""
+    return title.split(":", 1)[0].strip()
+
+
+def alert_content(
+    event_type: str, standard: Standard, held_reference: str | None, change: dict | None = None
+) -> tuple[str, str]:
     """Title and body for an alert, written for someone who owns the standard."""
     ref = standard.iso_reference
+    change = change or {}
     status = getattr(standard.status, "value", standard.status)
     held = ""
     if held_reference and held_reference != ref:
         held = f" You hold {held_reference}."
+
+    if event_type == "updated" and change.get("kind") == "details":
+        updated = (
+            f"Details changed: {ref}",
+            f"{change['field']} changed on {ref}: {_clip(change.get('old'))} → {_clip(change.get('new'))}. "
+            f"Check whether it affects you.{held}",
+        )
+    elif event_type == "status_change" and change.get("new_stage"):
+        name = f" ({change['stage_name']})" if change.get("stage_name") else ""
+        updated = (
+            f"Stage changed: {ref}",
+            f"{ref} moved from stage {change['old_stage']} to {change['new_stage']}{name} — {standard.title}.{held}",
+        )
+    else:
+        updated = (f"Revised: {ref}", f"{ref} has a new revision — {standard.title}. Check what changed.{held}")
+
     titles = {
         "withdrawn": (f"Withdrawn: {ref}", f"{ref} has been withdrawn — {standard.title}. Action needed: you hold this standard.{held}"),
         "replaced": (f"Replaced: {ref}", f"{ref} has been replaced by a newer edition — {standard.title}. Review the replacement.{held}"),
-        "updated": (f"Revised: {ref}", f"{ref} has been revised — {standard.title}. Check what changed.{held}"),
+        "updated": updated,
         "amended": (f"Amended: {ref}", f"An amendment was published for {ref} — {standard.title}.{held}"),
         "status_change": (
             f"Status changed: {ref}",
             f"{ref} changed status — now {standard.stage_name or status} — {standard.title}.{held}",
         ),
     }
+    if event_type == "status_change" and change.get("new_stage"):
+        return updated
     return titles[event_type]
 
 

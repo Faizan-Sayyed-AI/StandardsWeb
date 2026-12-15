@@ -10,6 +10,7 @@ export interface Alert {
   event_type: "withdrawn" | "replaced" | "updated" | "amended" | "status_change" | string;
   severity: "critical" | "warning" | "info";
   title: string;
+  label: string;
   body: string;
   is_acknowledged: boolean;
   created_at: string;

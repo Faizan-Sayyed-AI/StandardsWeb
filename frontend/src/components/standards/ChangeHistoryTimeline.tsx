@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import {
   describeEvent,
+  displayDate,
+  isResearched,
   diffFields,
   hasAmendmentFields,
 } from "@/lib/historyEvents";
@@ -40,8 +42,9 @@ const EVENT_DOT_COLORS: Record<string, string> = {
   default: "bg-muted",
 };
 
-function viaLabel(source: string | undefined): string {
-  const v = source?.toLowerCase();
+function viaLabel(item: HistoryItem): string {
+  if (isResearched(item)) return "Research";
+  const v = item.source?.toLowerCase();
   return v === "rss" ? "RSS" : v === "system" ? "System" : "Manual";
 }
 
@@ -197,6 +200,38 @@ function AmendmentFields({ value }: { value: Record<string, unknown> }) {
   );
 }
 
+function ResearchedFields({ item }: { item: HistoryItem }) {
+  const v = item.new_value as Record<string, unknown>;
+  const text = (k: string) => (typeof v[k] === "string" && v[k] ? String(v[k]) : null);
+  const url = text("source_url");
+  const precision = text("date_precision");
+  return (
+    <div className="space-y-0.5">
+      <SnapshotRow label="Event" value={text("label") ?? "—"} />
+      <SnapshotRow
+        label="Date"
+        value={`${displayDate(item)}${precision && precision !== "day" ? ` (${precision} only)` : ""}`}
+      />
+      {text("detail") && <SnapshotRow label="Details" value={text("detail")} />}
+      {text("related_reference") && <SnapshotRow label="Related standard" value={text("related_reference")} />}
+      {text("confidence") && <SnapshotRow label="Confidence" value={<span className="capitalize">{text("confidence")}</span>} />}
+      {url && (
+        <SnapshotRow
+          label="Source"
+          value={
+            <a href={url} target="_blank" rel="noreferrer noopener" className="break-all text-brand underline">
+              {url.replace(/^https?:\/\//, "").slice(0, 60)}
+            </a>
+          }
+        />
+      )}
+      <p className="pt-3 text-xs italic text-muted-foreground">
+        Researched from public sources, not detected by the app. Check the source before relying on it.
+      </p>
+    </div>
+  );
+}
+
 function SnapshotModal({
   item,
   onClose,
@@ -207,7 +242,7 @@ function SnapshotModal({
   if (!item) return null;
 
   const meta = describeEvent(item);
-  const isRss = item.source?.toLowerCase() === "rss";
+  const isRss = item.source?.toLowerCase() === "rss" && !isResearched(item);
   const isInitial = item.old_value === null;
   const isAmendment = item.event_type === "amended" && hasAmendmentFields(item.new_value);
   const changedKeys = diffFields(item.old_value, item.new_value);
@@ -226,7 +261,7 @@ function SnapshotModal({
               {meta.label}
             </span>
             <span className="text-xs text-muted-foreground">
-              {formatDateTime(item.created_at)}
+              {isResearched(item) ? displayDate(item) : formatDateTime(item.created_at)}
             </span>
             <span
               className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${isRss
@@ -234,7 +269,7 @@ function SnapshotModal({
                   : "border-brand-line bg-brand-soft text-brand"
                 }`}
             >
-              Via {viaLabel(item.source)}
+              Via {viaLabel(item)}
             </span>
           </div>
 
@@ -242,7 +277,8 @@ function SnapshotModal({
 
         {/* Body */}
         <div className="p-5">
-          {isInitial && (
+          {isResearched(item) && <ResearchedFields item={item} />}
+          {!isResearched(item) && isInitial && (
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Initial State
@@ -251,9 +287,9 @@ function SnapshotModal({
             </div>
           )}
 
-          {!isInitial && isAmendment && <AmendmentFields value={item.new_value} />}
+          {!isResearched(item) && !isInitial && isAmendment && <AmendmentFields value={item.new_value} />}
 
-          {!isInitial && !isAmendment && (
+          {!isResearched(item) && !isInitial && !isAmendment && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <p className="mb-2 rounded bg-danger-soft px-2 py-1 text-xs font-semibold uppercase tracking-wide text-danger">
@@ -270,7 +306,7 @@ function SnapshotModal({
             </div>
           )}
 
-          {item.notes && (
+          {item.notes && !isResearched(item) && (
             <p className="mt-4 text-xs text-muted-foreground italic">{item.notes}</p>
           )}
         </div>
@@ -306,11 +342,13 @@ function TimelineNodeContent({ item, onView }: TimelineNodeContentProps) {
               : "border-brand-line bg-brand-soft text-brand"
             }`}
         >
-          Via {viaLabel(item.source)}
+          Via {viaLabel(item)}
         </span>
       </div>
-      <p className="text-xs font-semibold text-foreground">{formatDate(item.created_at)}</p>
-      <p className="text-[10px] text-muted-foreground">{formatTime(item.created_at)}</p>
+      <p className="text-xs font-semibold text-foreground">{displayDate(item)}</p>
+      {!isResearched(item) && (
+        <p className="text-[10px] text-muted-foreground">{formatTime(item.created_at)}</p>
+      )}
       <button
         onClick={onView}
         className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors"

@@ -202,21 +202,40 @@ async def _send_bulk_notification_async(event_type: str, standard_id: str, trigg
             log.error("send_bulk_notification_standard_not_found", standard_id=standard_id)
             return {"status": "error", "reason": "standard_not_found"}
 
-        # An alert is only for something happening to a standard we have purchased.
-        held = None
+        # An alert is only for something happening to a standard we have purchased,
+        # and only when something real changed: an "updated" entry is read to see
+        # whether a stage moved, a withdrawal happened, or ISO merely filled in
+        # details it had not synced yet.
+        alert_type, change, held = event_type, None, None
         if event_type in alert_service.ALERT_EVENTS:
-            held = await alert_service.held_reference(db, standard)
+            if event_type == "updated":
+                from app.models.standard_history import EventType, StandardHistory
+                latest = (
+                    await db.execute(
+                        select(StandardHistory)
+                        .where(StandardHistory.standard_id == standard.id, StandardHistory.event_type == EventType.updated)
+                        .order_by(StandardHistory.created_at.desc())
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if latest is not None:
+                    change = alert_service.classify_change("updated", latest.old_value, latest.new_value)
+                    alert_type = change["event_type"] if change else None
+                else:
+                    change = {"event_type": "updated", "kind": "revised"}
+            if alert_type is not None:
+                held = await alert_service.held_reference(db, standard)
 
         if held is not None:
             res = await db.execute(select(User).where(User.is_active == True))  # noqa: E712
             active_users = res.scalars().all()
-            title, body = alert_service.alert_content(event_type, standard, held)
-            severity = alert_service.severity_for(event_type)
+            title, body = alert_service.alert_content(alert_type, standard, held, change)
+            severity = alert_service.severity_for(alert_type)
             for u in active_users:
                 db.add(
                     Notification(
                         user_id=u.id,
-                        event_type=event_type,
+                        event_type=alert_type,
                         severity=severity,
                         title=title,
                         body=body,
@@ -226,7 +245,7 @@ async def _send_bulk_notification_async(event_type: str, standard_id: str, trigg
                 )
             await db.commit()
             alerts_created = len(active_users)
-            log.info("alerts_created", count=alerts_created, event_type=event_type, held=held)
+            log.info("alerts_created", count=alerts_created, event_type=alert_type, held=held)
 
     # Email notifications (distribution lists) are independent of alerts.
     send_email_notification.delay({
