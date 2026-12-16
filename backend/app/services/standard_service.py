@@ -9,8 +9,7 @@ import uuid
 from typing import Literal
 
 import structlog
-from sqlalchemy import Integer, String, any_, case, cast, func, literal, or_, select
-from sqlalchemy.dialects.postgresql import ARRAY, UUID as PG_UUID
+from sqlalchemy import Integer, String, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -21,7 +20,6 @@ from app.models.document_tag import DocumentTag, DocumentTagStatus
 from app.models.standard import Standard, StandardStatus
 from app.models.standard_history import StandardHistory
 from app.schemas.standard import StandardCreate, StandardGrouped, StandardListItem, StandardVersion
-from app.services import search_index
 
 log = structlog.get_logger(__name__)
 
@@ -182,11 +180,6 @@ def _stage_matches_sql(stage_filter: str, entity=Standard):
     return entity.stage_code == stage_filter
 
 
-def _id_array(ids: list[uuid.UUID]):
-    """One bound uuid[] parameter, so a large result set never hits the bind-parameter limit."""
-    return literal(ids, ARRAY(PG_UUID(as_uuid=True)))
-
-
 async def list_standards(
     db: AsyncSession,
     *,
@@ -224,11 +217,20 @@ async def list_standards(
 
     # Apply filters
     conditions = []
-    ranked_ids: list[uuid.UUID] | None = None
-    if search and search.strip():
-        # BM25 over reference, title, committee and document tags (see search_index).
-        ranked_ids = await search_index.ranked_standard_ids(db, search)
-        conditions.append(Standard.id == any_(_id_array(ranked_ids)))
+    if search:
+        search_term = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                Standard.iso_reference.ilike(search_term),
+                Standard.title.ilike(search_term),
+                Standard.tc_committee.ilike(search_term),
+                Standard.id.in_(
+                    select(Document.standard_id)
+                    .join(DocumentTag, DocumentTag.document_id == Document.id)
+                    .where(DocumentTag.search_text.ilike(search_term))
+                ),
+            )
+        )
     if status is not None:
         conditions.append(Standard.status == status)
     if tc_committee is not None:
@@ -265,10 +267,7 @@ async def list_standards(
     # bulk-imported rows sharing one updated_at) — same reason as the grouped
     # path. Without it, page membership shifts nondeterministically between
     # requests, so a row can appear on two pages or none.
-    if sort_by == "relevance" and ranked_ids is not None:
-        # Best BM25 match first; the position in the ranked array is the order.
-        query = query.order_by(func.array_position(_id_array(ranked_ids), Standard.id))
-    elif sort_order == "desc":
+    if sort_order == "desc":
         query = query.order_by(sort_col.desc(), Standard.id)
     else:
         query = query.order_by(sort_col.asc(), Standard.id)
@@ -316,23 +315,31 @@ async def get_grouped_standards(
     primary = aliased(Standard, _group_primaries_subquery())
 
     conditions = []
-    ranked_ids: list[uuid.UUID] | None = None
     if search and search.strip():
-        ranked_ids = await search_index.ranked_standard_ids(db, search)
+        search_term = f"%{search.strip()}%"
         # A group matches when ANY of its editions matches, not only the one that
         # heads it: searching "ISO 10993-1:2018" must find the 2018 edition even
-        # though the group is headed by 2025. The group's rank is its best member's.
+        # though the group is headed by 2025.
         hit = aliased(Standard)
-        search_rank = (
-            select(func.min(func.array_position(_id_array(ranked_ids), hit.id)))
+        conditions.append(
+            select(1)
             .where(
                 func.coalesce(func.nullif(hit.base_reference, ""), cast(hit.id, String))
                 == func.coalesce(func.nullif(primary.base_reference, ""), cast(primary.id, String)),
                 hit.parent_standard_id.is_(None),
+                or_(
+                    hit.iso_reference.ilike(search_term),
+                    hit.title.ilike(search_term),
+                    hit.tc_committee.ilike(search_term),
+                    hit.id.in_(
+                        select(Document.standard_id)
+                        .join(DocumentTag, DocumentTag.document_id == Document.id)
+                        .where(DocumentTag.search_text.ilike(search_term))
+                    ),
+                ),
             )
-            .scalar_subquery()
+            .exists()
         )
-        conditions.append(search_rank.is_not(None))
     if status is not None:
         conditions.append(primary.status == status)
     if tc_committee is not None:
@@ -398,9 +405,7 @@ async def get_grouped_standards(
     # NULLs sort as the smallest value (the UI treats "no date" as oldest).
     # id tie-break keeps pagination stable: bulk-imported rows share one
     # updated_at, so without it page membership shifts between requests.
-    if sort_by == "relevance" and ranked_ids is not None:
-        query = query.order_by(search_rank, primary.id)
-    elif sort_order == "desc":
+    if sort_order == "desc":
         query = query.order_by(sort_col.desc().nulls_last(), primary.id)
     else:
         query = query.order_by(sort_col.asc().nulls_first(), primary.id)

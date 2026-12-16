@@ -41,7 +41,7 @@ async def list_standards(
     _: CurrentUser,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    search: str | None = Query(default=None, description="Ranked (BM25) search over reference, title, committee and document tags"),
+    search: str | None = Query(default=None, description="Search iso_reference, title, committee"),
     status: StandardStatus | None = Query(default=None),
     tc_committee: str | None = Query(default=None),
     standards_body: str | None = Query(default=None),
@@ -50,11 +50,8 @@ async def list_standards(
         description="Exact stage_code (e.g. '60.60') or a phase prefix like '20.x'",
     ),
     is_purchased: bool | None = Query(default=None),
-    sort_by: Literal[
-        "iso_reference", "title", "updated_at", "status", "created_at", "published_date", "relevance"
-    ] = Query(
-        default="updated_at",
-        description="'relevance' orders a search by BM25 score; without a search it behaves like updated_at.",
+    sort_by: Literal["iso_reference", "title", "updated_at", "status", "created_at", "published_date"] = Query(
+        default="updated_at"
     ),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
     require_edition: bool = Query(
