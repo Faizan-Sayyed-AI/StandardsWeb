@@ -50,8 +50,11 @@ async def list_standards(
         description="Exact stage_code (e.g. '60.60') or a phase prefix like '20.x'",
     ),
     is_purchased: bool | None = Query(default=None),
-    sort_by: Literal["iso_reference", "title", "updated_at", "status", "created_at", "published_date"] = Query(
-        default="updated_at"
+    sort_by: Literal[
+        "iso_reference", "title", "updated_at", "status", "created_at", "published_date", "relevance"
+    ] = Query(
+        default="updated_at",
+        description="'relevance' is accepted for older clients and sorts like updated_at.",
     ),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
     require_edition: bool = Query(
