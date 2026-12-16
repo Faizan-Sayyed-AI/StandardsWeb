@@ -169,6 +169,12 @@ async def tag_file(
                 if "configuration problem" in str(exc):
                     raise
                 log.warning("gemini_research_skipped", reason=str(exc)[:200])
+            except httpx.HTTPStatusError as exc:
+                # No quota for Google Search on this plan (429): tag without the research
+                # step rather than failing the upload. It starts working once the quota exists.
+                if exc.response.status_code != 429:
+                    raise
+                log.warning("gemini_research_skipped", reason="search quota exceeded (429)")
 
         content = f"{subject}\n\n"
         if notes:

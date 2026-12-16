@@ -102,6 +102,16 @@ def test_research_failure_without_key_problem_still_tags():
     assert len(seen) == 2 and result["_meta"]["researched"] is False
 
 
+def test_search_quota_exceeded_still_tags_without_research():
+    def handler(req):
+        if "tools" in json.loads(req.content):
+            return httpx.Response(429, json={"error": {"message": "quota"}})
+        return httpx.Response(200, json=_answer(json.dumps(GOOD)))
+
+    result, seen = _run(handler)
+    assert len(seen) == 2 and result["_meta"]["researched"] is False and result["summary"]
+
+
 def test_rate_limit_is_retryable_not_permanent():
     try:
         _run(lambda r: httpx.Response(429, json={"error": {"message": "slow down"}}))

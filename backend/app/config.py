@@ -143,7 +143,7 @@ class Settings(BaseSettings):
     # document_tags.raw_response._meta.truncated.
     TAGGING_CLAUDE_MAX_CHARS: int = 600000
     GEMINI_API_KEY: str = ""
-    TAGGING_GEMINI_MODEL: str = "gemini-2.5-flash"
+    TAGGING_GEMINI_MODEL: str = "gemini-3.5-flash"
     # Only the start of the document is sent to Gemini (scope and definitions),
     # not the whole file.
     TAGGING_GEMINI_MAX_CHARS: int = 6000
