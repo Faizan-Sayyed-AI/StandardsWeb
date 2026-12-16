@@ -100,19 +100,33 @@ export async function uploadDocument(
 }
 
 /**
- * Authenticated document download.
+ * Document download.
  *
- * Uses the Axios instance (carries Bearer token) to request the download
- * endpoint and then triggers a browser save-file dialog via a Blob URL.
- *
- * - Local storage: backend returns the file as a binary stream.
- * - S3 storage: backend returns a 307 redirect which Axios follows,
- *   downloading the file from the pre-signed S3 URL automatically.
+ * Asks the API for a download link (with the login token), then:
+ * - S3 storage: opens the short-lived pre-signed link directly, so the browser
+ *   downloads from S3 itself. The file is not read through the page, so it does
+ *   not depend on S3 allowing cross-site requests.
+ * - Local storage: fetches the file through the API with the token as a Blob.
  */
 export async function downloadDocumentBlob(
   documentId: string,
   filename: string
 ): Promise<void> {
+  const { data: link } = await api.get<DocumentDownloadResponse>(
+    `/api/v1/documents/${documentId}/download-link`
+  );
+
+  if (link.expires_in_seconds != null) {
+    const a = document.createElement("a");
+    a.href = link.download_url;
+    a.download = filename;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+
   const { data } = await api.get<Blob>(
     `/api/v1/documents/${documentId}/download`,
     { responseType: "blob" }

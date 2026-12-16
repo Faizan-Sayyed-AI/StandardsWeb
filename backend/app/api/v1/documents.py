@@ -232,6 +232,36 @@ async def download_document(
     )
 
 
+@router.get(
+    "/documents/{document_id}/download-link",
+    response_model=DocumentDownloadResponse,
+    summary="Get a short-lived download link (viewer+)",
+)
+async def download_document_link(
+    document_id: uuid.UUID,
+    db: DBSession,
+    _: CurrentUser,
+) -> DocumentDownloadResponse:
+    """
+    Return the download link as JSON so the browser can open it directly.
+
+    S3: a pre-signed URL (15 min) that saves under the file's real name.
+    Local: the authenticated download path, with `expires_in_seconds` null so
+    the client knows it has to fetch it with its token.
+    """
+    doc, url = await document_service.get_download_info(document_id, db)
+    if settings.STORAGE_BACKEND.lower() == "s3":
+        return DocumentDownloadResponse(
+            document_id=doc.id, filename=doc.filename, download_url=url, expires_in_seconds=900
+        )
+    return DocumentDownloadResponse(
+        document_id=doc.id,
+        filename=doc.filename,
+        download_url=f"/api/v1/documents/{doc.id}/download",
+        expires_in_seconds=None,
+    )
+
+
 @router.delete(
     "/documents/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,

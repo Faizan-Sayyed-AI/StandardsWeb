@@ -24,6 +24,7 @@ import os
 import shutil
 from pathlib import Path
 from typing import BinaryIO, Protocol, runtime_checkable
+from urllib.parse import quote
 
 import structlog
 
@@ -43,7 +44,7 @@ class StorageBackend(Protocol):
         """Save `file` at `key` and return the stored key."""
         ...
 
-    def download_url(self, key: str, ttl: int = 900) -> str:
+    def download_url(self, key: str, ttl: int = 900, filename: str | None = None) -> str:
         """Return a URL or opaque token used to download the file.
 
         For local storage: returns the filesystem path (API streams it).
@@ -83,7 +84,7 @@ class LocalStorageBackend:
         log.info("storage.local.upload", key=key, path=str(target))
         return key
 
-    def download_url(self, key: str, ttl: int = 900) -> str:  # noqa: ARG002
+    def download_url(self, key: str, ttl: int = 900, filename: str | None = None) -> str:  # noqa: ARG002
         """Return the absolute filesystem path. The API endpoint streams it."""
         full = self._full_path(key)
         if not full.exists():
@@ -127,12 +128,16 @@ class S3StorageBackend:
         log.info("storage.s3.upload", bucket=self._bucket, key=self._object_key(key))
         return key
 
-    def download_url(self, key: str, ttl: int = 900) -> str:
-        url: str = self._s3.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": self._bucket, "Key": self._object_key(key)},
-            ExpiresIn=ttl,
-        )
+    def download_url(self, key: str, ttl: int = 900, filename: str | None = None) -> str:
+        params = {"Bucket": self._bucket, "Key": self._object_key(key)}
+        if filename:
+            # Make the browser save the file under its real name instead of opening it.
+            safe = filename.replace('"', "").replace("\\", "").replace("\r", "").replace("\n", "")
+            ascii_name = safe.encode("ascii", "ignore").decode() or "document.pdf"
+            params["ResponseContentDisposition"] = (
+                f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(safe)}'
+            )
+        url: str = self._s3.generate_presigned_url("get_object", Params=params, ExpiresIn=ttl)
         log.info("storage.s3.presigned_url", key=self._object_key(key), ttl=ttl)
         return url
 

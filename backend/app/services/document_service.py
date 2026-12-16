@@ -291,7 +291,7 @@ async def get_download_info(
     from app.config import settings  # avoid circular at module level
 
     ttl = _S3_DOWNLOAD_TTL_SECONDS if settings.STORAGE_BACKEND.lower() == "s3" else 0
-    url = storage.download_url(doc.storage_path, ttl=ttl)
+    url = storage.download_url(doc.storage_path, ttl=ttl, filename=doc.filename)
 
     log.info(
         "document.download_requested",

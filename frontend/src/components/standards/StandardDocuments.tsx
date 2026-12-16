@@ -320,11 +320,15 @@ export function StandardDocuments({ standardId, canUpload: stageAllowsUpload, bl
   });
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const handleDownload = async (doc: IDocument) => {
     setDownloadingId(doc.id);
+    setDownloadError(null);
     try {
       await downloadDocumentBlob(doc.id, doc.filename);
+    } catch {
+      setDownloadError(`Could not download ${doc.filename}. Please try again.`);
     } finally {
       setDownloadingId(null);
     }
@@ -392,6 +396,12 @@ export function StandardDocuments({ standardId, canUpload: stageAllowsUpload, bl
           )}
         </div>
       ) : (
+        <>
+        {downloadError && (
+          <div role="alert" className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {downloadError}
+          </div>
+        )}
         <div className="space-y-2 max-h-[65vh] overflow-y-auto pr-1">
           {docs.map((doc) => {
             const typeLabel = mimeTypeLabel(doc.mime_type);
@@ -552,6 +562,7 @@ export function StandardDocuments({ standardId, canUpload: stageAllowsUpload, bl
             </p>
           )}
         </div>
+        </>
       )}
 
       {/* Upload modal */}
