@@ -185,7 +185,7 @@ def _clean_list(value: object) -> list[str]:
 def normalize_result(obj: object) -> dict:
     """Coerce a model answer into exactly the shape document_tags expects."""
     if not isinstance(obj, dict):
-        raise RuntimeError("Claude returned a non-object result")
+        raise RuntimeError("The model returned a non-object result")
     result: dict = {
         "document_type": str(obj.get("document_type") or "").strip()[:100],
         "summary": str(obj.get("summary") or "").strip()[:MAX_SUMMARY_CHARS],
@@ -194,7 +194,7 @@ def normalize_result(obj: object) -> dict:
     for key in CATEGORY_KEYS:
         result[key] = _clean_list(obj.get(key))
     if not result["summary"]:
-        raise RuntimeError("Claude returned no summary")
+        raise RuntimeError("The model returned no summary")
     return result
 
 

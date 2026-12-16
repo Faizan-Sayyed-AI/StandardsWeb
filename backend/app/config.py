@@ -129,7 +129,10 @@ class Settings(BaseSettings):
     # ── Document AI tagging provider ──────────────────────
     # "external": the admin-configured tagging service (Document tagging config).
     # "claude":   tag documents with the Claude API instead; needs ANTHROPIC_API_KEY
-    #             (environment only, never committed). Switching is a restart-level
+    # "gemini":   tag documents with Gemini (researches the standard with Google
+    #             Search, then writes tags and a short description); needs
+    #             GEMINI_API_KEY. Keys live in the environment only, never committed.
+    #             Switching is a restart-level
     #             setting, and "external" stays the default so nothing changes until
     #             it is set.
     TAGGING_PROVIDER: str = "external"
@@ -139,6 +142,12 @@ class Settings(BaseSettings):
     # document over the cap is tagged from its first part and flagged in
     # document_tags.raw_response._meta.truncated.
     TAGGING_CLAUDE_MAX_CHARS: int = 600000
+    GEMINI_API_KEY: str = ""
+    TAGGING_GEMINI_MODEL: str = "gemini-2.5-flash"
+    # Only the start of the document is sent to Gemini (scope and definitions),
+    # not the whole file.
+    TAGGING_GEMINI_MAX_CHARS: int = 6000
+    TAGGING_GEMINI_SEARCH: bool = True
 
     # ── ASTM Standards Tracker alert ingest ───────────────
     # A dedicated mailbox receives the ASTM Tracker alert emails; a scheduled task

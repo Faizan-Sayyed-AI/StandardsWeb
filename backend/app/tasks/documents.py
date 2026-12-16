@@ -189,7 +189,19 @@ async def _tag_document_async(document_id: str) -> dict:
 
         settings_dict = await get_active_document_tagging_settings(db)
         url = settings_dict.get("DOCUMENT_TAGGING_URL", "")
-        use_claude = settings.TAGGING_PROVIDER.strip().lower() == "claude"
+        provider = settings.TAGGING_PROVIDER.strip().lower()
+        use_claude = provider == "claude"
+        use_gemini = provider == "gemini"
+
+        if use_gemini and not settings.GEMINI_API_KEY:
+            log.error("tag_document_gemini_key_missing", document_id=document_id)
+            await document_tag_service.mark_tag_result(
+                doc_uuid, db,
+                status=DocumentTagStatus.failed,
+                error_message="Gemini tagging is selected but GEMINI_API_KEY is not set",
+            )
+            await db.commit()
+            return {"status": "skipped", "reason": "gemini_key_missing"}
 
         if use_claude and not settings.ANTHROPIC_API_KEY:
             log.error("tag_document_claude_key_missing", document_id=document_id)
@@ -201,7 +213,7 @@ async def _tag_document_async(document_id: str) -> dict:
             await db.commit()
             return {"status": "skipped", "reason": "claude_key_missing"}
 
-        if not use_claude and not url:
+        if not use_claude and not use_gemini and not url:
             log.info("tag_document_not_configured", document_id=document_id)
             await document_tag_service.mark_tag_result(
                 doc_uuid, db,
@@ -241,7 +253,23 @@ async def _tag_document_async(document_id: str) -> dict:
             else:
                 file_path = storage_ref
 
-            if use_claude:
+            if use_gemini:
+                from app.core.gemini_tagger import tag_file as gemini_tag_file
+                from app.models.standard import Standard
+
+                standard = await db.get(Standard, doc.standard_id)
+                result = await gemini_tag_file(
+                    file_path,
+                    doc.filename,
+                    doc.mime_type,
+                    reference=standard.iso_reference if standard else doc.filename,
+                    title=standard.title if standard else "",
+                    api_key=settings.GEMINI_API_KEY,
+                    model=settings.TAGGING_GEMINI_MODEL,
+                    max_chars=settings.TAGGING_GEMINI_MAX_CHARS,
+                    use_search=settings.TAGGING_GEMINI_SEARCH,
+                )
+            elif use_claude:
                 from app.core.claude_tagger import tag_file
 
                 result = await tag_file(
