@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import type { RevisionChange, RevisionSummary } from "@/api/standards";
 
 const CHANGE_STYLE: Record<RevisionChange["change"], { label: string; className: string }> = {
@@ -38,8 +37,6 @@ export function RevisionSummaryPanel({
         <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-medium">
           {KIND_LABEL[summary.kind]}
         </span>
-        <span className="text-muted-foreground">{summary.compared_to_reference}</span>
-        <ArrowRight className="h-4 w-4 text-muted-foreground" />
         <span className="font-medium">{reference}</span>
       </div>
 

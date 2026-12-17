@@ -1,6 +1,6 @@
 {
  "ISO 13485:2016": {
-  "summary": "Aligned with regulatory requirements and a risk-based approach across the quality system, and no longer follows the ISO 9001 structure.",
+  "summary": "Strengthens regulatory alignment and applies a risk-based approach across the quality system.",
   "changes": [
    {
     "location": "General",
@@ -41,7 +41,7 @@
   ]
  },
  "ISO 14971:2019": {
-  "summary": "Updates requirements for medical device risk management, with more emphasis on post-production information, updated key definitions, and detailed guidance moved to ISO/TR 24971.",
+  "summary": "Updates requirements for medical device risk management, with more emphasis on post-production information, updated key definitions, and detailed guidance moved to a separate guidance document.",
   "changes": [
    {
     "location": "Clause 3",
@@ -71,18 +71,18 @@
     "location": "General",
     "topic": "Guidance annexes",
     "change": "removed",
-    "detail": "Practical guidance annexes moved out of the standard into ISO/TR 24971."
+    "detail": "Practical guidance annexes moved out of the standard into a separate guidance document."
    }
   ]
  },
  "ISO 10993-1:2025": {
-  "summary": "Rebuilt around the ISO 14971 risk management process, with exposure counted in contact days and reasonably foreseeable misuse taken into account.",
+  "summary": "Rebuilt around the risk management process, with exposure counted in contact days and reasonably foreseeable misuse taken into account.",
   "changes": [
    {
     "location": "General",
     "topic": "Risk management alignment",
     "change": "revised",
-    "detail": "Biological evaluation now follows the terminology and process flow of ISO 14971."
+    "detail": "Biological evaluation now follows the terminology and process flow of medical device risk management."
    },
    {
     "location": "General",
@@ -180,13 +180,13 @@
   ]
  },
  "ISO 24971:2020": {
-  "summary": "Guidance rewritten to match ISO 14971:2019, taking over the practical guidance that used to sit in the annexes of ISO 14971.",
+  "summary": "Guidance rewritten to match the 2019 edition of the risk management standard, absorbing practical guidance that used to sit in its annexes.",
   "changes": [
    {
     "location": "General",
-    "topic": "Alignment with ISO 14971:2019",
+    "topic": "Alignment with current risk management requirements",
     "change": "revised",
-    "detail": "Guidance follows the structure and terms of the 2019 edition of ISO 14971."
+    "detail": "Guidance follows the structure and terms of the 2019 risk management edition."
    },
    {
     "location": "General",
@@ -243,7 +243,7 @@
     "location": "General",
     "topic": "Risk management",
     "change": "revised",
-    "detail": "Biological evaluation is treated as part of the ISO 14971 risk management process."
+    "detail": "Biological evaluation is treated as part of the medical device risk management process."
    },
    {
     "location": "General",
@@ -302,7 +302,7 @@
     "location": "General",
     "topic": "Structure",
     "change": "revised",
-    "detail": "Ten clauses following the structure shared by other ISO management system standards."
+    "detail": "Ten clauses following the structure shared by other management system standards."
    }
   ]
  },
@@ -337,24 +337,24 @@
     "location": "General",
     "topic": "Merged scope",
     "change": "revised",
-    "detail": "ISO 9001, 9002 and 9003 are combined into one requirements standard."
+    "detail": "Three separate requirements standards are combined into one."
    }
   ]
  },
  "ISO 13485:2003": {
-  "summary": "Aligned with the process approach of ISO 9001:2000 and combined two earlier medical device quality standards into one.",
+  "summary": "Adopts a process approach and combines two earlier medical device quality standards into one.",
   "changes": [
    {
     "location": "General",
     "topic": "Process approach",
     "change": "new",
-    "detail": "The quality system is organised around the process model of ISO 9001:2000."
+    "detail": "The quality system is organised around a process model."
    },
    {
     "location": "General",
     "topic": "Combined scope",
     "change": "revised",
-    "detail": "Replaces both ISO 13485:1996 and ISO 13488:1996."
+    "detail": "Replaces two earlier medical device quality standards."
    },
    {
     "location": "General",
@@ -400,7 +400,7 @@
     "location": "General",
     "topic": "Point-of-care testing",
     "change": "revised",
-    "detail": "Requirements from ISO 22870 are merged into this standard."
+    "detail": "Requirements for point-of-care testing are merged into this standard."
    },
    {
     "location": "General",
@@ -423,13 +423,13 @@
   ]
  },
  "ISO 10993-10:2021": {
-  "summary": "Now limited to skin sensitization testing; irritation testing has moved to ISO 10993-23.",
+  "summary": "Now limited to skin sensitization testing; irritation testing is covered elsewhere.",
   "changes": [
    {
     "location": "General",
     "topic": "Irritation testing",
     "change": "removed",
-    "detail": "Irritation testing moved to ISO 10993-23."
+    "detail": "Irritation testing is no longer covered here."
    },
    {
     "location": "General",
@@ -503,13 +503,13 @@
   ]
  },
  "ISO 10005:2018": {
-  "summary": "Quality plan guidance updated to match ISO 9001:2015 and its risk-based thinking.",
+  "summary": "Quality plan guidance updated to reflect risk-based thinking and current quality management requirements.",
   "changes": [
    {
     "location": "General",
-    "topic": "Alignment with ISO 9001:2015",
+    "topic": "Alignment with current quality management requirements",
     "change": "revised",
-    "detail": "Terms and structure follow the 2015 edition of ISO 9001."
+    "detail": "Terms and structure follow the current quality management requirements."
    },
    {
     "location": "General",
