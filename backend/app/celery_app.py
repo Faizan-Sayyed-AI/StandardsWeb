@@ -118,6 +118,7 @@ celery.conf.update(
         "app.tasks.notifications.*": {"queue": "notifications"},
         "app.tasks.maintenance.*": {"queue": "maintenance"},
         "app.tasks.documents.*": {"queue": "documents"},
+        "app.tasks.revisions.*": {"queue": "documents"},
     },
 
     # Default queue for unrouted tasks

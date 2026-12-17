@@ -48,6 +48,22 @@ class StandardListItem(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class RevisionChange(BaseModel):
+    location: str
+    topic: str
+    change: str
+    detail: str
+
+
+class RevisionSummaryOut(BaseModel):
+    """The "Revision Summary" tab: what a revision changed compared with what came before."""
+
+    kind: str
+    compared_to_reference: str
+    summary: str
+    changes: list[RevisionChange]
+
+
 class StandardDetail(BaseModel):
     """Full standard record returned on the detail page."""
 

@@ -132,6 +132,25 @@ export async function getStandardHistory(
   return data;
 }
 
+export interface RevisionChange {
+  location: string;
+  topic: string;
+  change: "new" | "revised" | "removed" | "clarified";
+  detail: string;
+}
+
+export interface RevisionSummary {
+  kind: "edition" | "amendment" | "corrigendum";
+  compared_to_reference: string;
+  summary: string;
+  changes: RevisionChange[];
+}
+
+export async function getRevisionSummary(id: string): Promise<RevisionSummary | null> {
+  const { data } = await api.get<RevisionSummary | null>(`/api/v1/standards/${id}/revision-summary`);
+  return data ?? null;
+}
+
 export async function purchaseStandard(id: string, notes?: string): Promise<StandardDetail> {
   const { data } = await api.post<StandardDetail>(`/api/v1/standards/${id}/purchase`, {
     purchase_notes: notes,

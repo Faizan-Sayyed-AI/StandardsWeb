@@ -258,6 +258,15 @@ async def upload_document(
     from app.tasks.documents import tag_document
     tag_document.delay(str(doc.id))
 
+    # 12. Queue the "what changed" summary (does nothing unless there is an earlier
+    # edition or a parent to compare with). Must never make the upload fail.
+    try:
+        from app.tasks.revisions import generate_revision_summary
+
+        generate_revision_summary.delay(str(standard_id))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("revision_summary.queue_failed", standard_id=str(standard_id), error=str(exc))
+
     log.info(
         "document.uploaded",
         standard_id=str(standard_id),

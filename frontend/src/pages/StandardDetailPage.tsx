@@ -10,9 +10,10 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, BookOpen, Calendar, ExternalLink, FileText,
-  GitBranch, Loader2, Package, ScrollText, Tag
+  FileDiff, GitBranch, Loader2, Package, ScrollText, Tag
 } from "lucide-react";
-import { getStandard, getStandardHistory, purchaseStandard, type Standard } from "@/api/standards";
+import { getRevisionSummary, getStandard, getStandardHistory, purchaseStandard, type Standard } from "@/api/standards";
+import { RevisionSummaryPanel } from "@/components/standards/RevisionSummaryPanel";
 import {
   listDocuments
 } from "@/api/documents";
@@ -60,6 +61,13 @@ export function StandardDetailPage() {
     queryKey: ["documents", id],
     queryFn: () => listDocuments(id!),
     enabled: !!id,
+  });
+
+  const { data: revisionSummary } = useQuery({
+    queryKey: ["standard", id, "revision-summary"],
+    queryFn: () => getRevisionSummary(id!),
+    enabled: !!id,
+    retry: false,
   });
 
   const { data: parentStandard } = useQuery({
@@ -316,6 +324,12 @@ export function StandardDetailPage() {
                   </span>
                 )}
               </TabsTrigger>
+              {revisionSummary && (
+                <TabsTrigger value="revision" className="gap-2">
+                  <FileDiff className="h-4 w-4" />
+                  Revision Summary
+                </TabsTrigger>
+              )}
             </TabsList>
 
             {/* History tab */}
@@ -331,6 +345,13 @@ export function StandardDetailPage() {
                 blockedReason={standard.purchase_blocked_reason}
               />
             </TabsContent>
+
+            {/* Revision Summary tab: only when there is something real to show */}
+            {revisionSummary && (
+              <TabsContent value="revision">
+                <RevisionSummaryPanel reference={standard.iso_reference} summary={revisionSummary} />
+              </TabsContent>
+            )}
           </Tabs>
         </CardContent>
       </Card>

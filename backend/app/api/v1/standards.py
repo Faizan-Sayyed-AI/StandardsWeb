@@ -25,6 +25,7 @@ from app.schemas.standard import (
     StandardGrouped,
     StandardHistoryItem,
     StandardListItem,
+    RevisionSummaryOut,
 )
 from app.services import standard_service
 
@@ -188,6 +189,46 @@ async def get_standard(
         **flags,
         amendments=[StandardListItem.model_validate(a) for a in amendments],
     )
+
+
+@router.get(
+    "/{standard_id}/revision-summary",
+    response_model=RevisionSummaryOut | None,
+    summary="What this revision changed (viewer+); null when there is nothing to show",
+)
+async def get_revision_summary(
+    standard_id: uuid.UUID,
+    db: DBSession,
+    _: CurrentUser,
+) -> RevisionSummaryOut | None:
+    from app.services import revision_service
+
+    row = await revision_service.get_ready_summary(db, standard_id)
+    if row is None or not row.summary:
+        return None
+    return RevisionSummaryOut(
+        kind=row.kind,
+        compared_to_reference=row.compared_to_reference,
+        summary=row.summary,
+        changes=row.changes or [],
+    )
+
+
+@router.post(
+    "/{standard_id}/revision-summary/refresh",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Rebuild the revision summary in the background (manager+)",
+)
+async def refresh_revision_summary(
+    standard_id: uuid.UUID,
+    db: DBSession,
+    _: ManagerOrAdminUser,
+) -> dict:
+    from app.tasks.revisions import generate_revision_summary
+
+    await standard_service.get_standard(standard_id, db)  # 404 if it does not exist
+    generate_revision_summary.delay(str(standard_id), True)
+    return {"queued": True}
 
 
 @router.get(

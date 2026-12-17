@@ -1,0 +1,522 @@
+{
+ "ISO 13485:2016": {
+  "summary": "Aligned with regulatory requirements and a risk-based approach across the quality system, and no longer follows the ISO 9001 structure.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Regulatory focus",
+    "change": "revised",
+    "detail": "Greater emphasis on meeting applicable regulatory requirements throughout the quality system."
+   },
+   {
+    "location": "Clause 4.1",
+    "topic": "Risk-based approach",
+    "change": "new",
+    "detail": "A risk-based approach is applied to the controls the quality system and its processes need."
+   },
+   {
+    "location": "Clause 4.1.6",
+    "topic": "Software validation",
+    "change": "new",
+    "detail": "Software used in the quality system must be validated for its intended use."
+   },
+   {
+    "location": "Clause 7.3",
+    "topic": "Design and development",
+    "change": "revised",
+    "detail": "Added usability, planning of design transfer and design and development files."
+   },
+   {
+    "location": "Clause 7.4",
+    "topic": "Purchasing",
+    "change": "revised",
+    "detail": "Supplier evaluation and control is tied to risk and the effect on the product."
+   },
+   {
+    "location": "Clause 8.2",
+    "topic": "Complaints and reporting",
+    "change": "new",
+    "detail": "Complaint handling and reporting to regulators are set out explicitly."
+   }
+  ]
+ },
+ "ISO 14971:2019": {
+  "summary": "Updates requirements for medical device risk management, with more emphasis on post-production information, updated key definitions, and detailed guidance moved to ISO/TR 24971.",
+  "changes": [
+   {
+    "location": "Clause 3",
+    "topic": "Terms and definitions",
+    "change": "revised",
+    "detail": "Updated and added key definitions, including benefit and state of the art."
+   },
+   {
+    "location": "Clause 7.4",
+    "topic": "Benefit-risk analysis",
+    "change": "clarified",
+    "detail": "Clarified the benefit-risk analysis for residual risk that is not judged acceptable."
+   },
+   {
+    "location": "Clause 8",
+    "topic": "Overall residual risk evaluation",
+    "change": "revised",
+    "detail": "Refined the requirements for evaluating overall residual risk."
+   },
+   {
+    "location": "Clause 10",
+    "topic": "Production and post-production information",
+    "change": "revised",
+    "detail": "Expanded the requirements for collecting and reviewing post-production information."
+   },
+   {
+    "location": "General",
+    "topic": "Guidance annexes",
+    "change": "removed",
+    "detail": "Practical guidance annexes moved out of the standard into ISO/TR 24971."
+   }
+  ]
+ },
+ "ISO 10993-1:2025": {
+  "summary": "Rebuilt around the ISO 14971 risk management process, with exposure counted in contact days and reasonably foreseeable misuse taken into account.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Risk management alignment",
+    "change": "revised",
+    "detail": "Biological evaluation now follows the terminology and process flow of ISO 14971."
+   },
+   {
+    "location": "General",
+    "topic": "Exposure duration",
+    "change": "revised",
+    "detail": "Exposure is calculated in contact days, which can move a device into a different category."
+   },
+   {
+    "location": "General",
+    "topic": "Foreseeable misuse",
+    "change": "new",
+    "detail": "The evaluation must consider reasonably foreseeable misuse, such as use beyond the intended duration."
+   },
+   {
+    "location": "General",
+    "topic": "Biological effects tables",
+    "change": "revised",
+    "detail": "Biological effects are set out in contact-specific tables."
+   },
+   {
+    "location": "Annex A",
+    "topic": "Table A.1 device categories",
+    "change": "revised",
+    "detail": "The table is split into four new device categories."
+   }
+  ]
+ },
+ "ISO 25539-1:2017": {
+  "summary": "Second edition widens the scope of endovascular device evaluation to include shunts and sets out new exclusions.",
+  "changes": [
+   {
+    "location": "Scope",
+    "topic": "Wider range of devices",
+    "change": "revised",
+    "detail": "Covers endovascular systems for aneurysms, stenoses and other vascular anomalies, not only arterial prostheses."
+   },
+   {
+    "location": "Scope",
+    "topic": "Shunts between vessels",
+    "change": "new",
+    "detail": "Includes devices that create shunts between vessels, such as TIPS."
+   },
+   {
+    "location": "Scope",
+    "topic": "Exclusions",
+    "change": "new",
+    "detail": "Vascular occluders and the valve part of valved conduits are excluded."
+   }
+  ]
+ },
+ "IEC 62304:2015": {
+  "summary": "Amendment 1 adds requirements for legacy software and changes how software safety classes are assigned.",
+  "changes": [
+   {
+    "location": "Clause 4.3",
+    "topic": "Software safety classification",
+    "change": "revised",
+    "detail": "Classes A, B and C are assigned taking risk control measures outside the software into account."
+   },
+   {
+    "location": "Clause 4.4",
+    "topic": "Legacy software",
+    "change": "new",
+    "detail": "New requirements for software already in use that was not developed under the standard."
+   },
+   {
+    "location": "General",
+    "topic": "Segregation of software items",
+    "change": "clarified",
+    "detail": "Clearer rules on separating software items so that they can be classified independently."
+   }
+  ]
+ },
+ "ISO 14155:2020": {
+  "summary": "Third edition brings a risk-based approach and quality management to clinical investigations and aligns terms with current regulation.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Risk-based approach",
+    "change": "new",
+    "detail": "Risks to participants and to data reliability are identified and managed for each investigation."
+   },
+   {
+    "location": "General",
+    "topic": "Quality management",
+    "change": "new",
+    "detail": "Sponsors must apply quality management proportionate to the risks of the investigation."
+   },
+   {
+    "location": "General",
+    "topic": "Adverse event reporting",
+    "change": "revised",
+    "detail": "Adverse event terms and reporting aligned with current regulatory practice."
+   }
+  ]
+ },
+ "ISO 24971:2020": {
+  "summary": "Guidance rewritten to match ISO 14971:2019, taking over the practical guidance that used to sit in the annexes of ISO 14971.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Alignment with ISO 14971:2019",
+    "change": "revised",
+    "detail": "Guidance follows the structure and terms of the 2019 edition of ISO 14971."
+   },
+   {
+    "location": "General",
+    "topic": "Benefit-risk analysis",
+    "change": "new",
+    "detail": "Added guidance on carrying out a benefit-risk analysis."
+   },
+   {
+    "location": "General",
+    "topic": "Post-production activities",
+    "change": "new",
+    "detail": "Added guidance on collecting and reviewing production and post-production information."
+   }
+  ]
+ },
+ "ISO 10993-5:2009": {
+  "summary": "Revised test methods for in vitro cytotoxicity, adding quantitative assessment of cell viability.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Quantitative evaluation",
+    "change": "new",
+    "detail": "Quantitative measurement of cell viability added alongside qualitative grading."
+   },
+   {
+    "location": "General",
+    "topic": "Test conditions",
+    "change": "clarified",
+    "detail": "Clearer conditions for extract, direct contact and indirect contact tests."
+   }
+  ]
+ },
+ "ISO 10993-11:2017": {
+  "summary": "Revised to follow a risk-based biological evaluation and now covers material-mediated pyrogenicity.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Risk-based approach",
+    "change": "revised",
+    "detail": "Systemic toxicity testing is selected as part of the overall biological evaluation."
+   },
+   {
+    "location": "General",
+    "topic": "Material-mediated pyrogenicity",
+    "change": "new",
+    "detail": "Guidance on pyrogenicity testing of device materials added."
+   }
+  ]
+ },
+ "ISO 10993-1:2018": {
+  "summary": "Biological evaluation reframed as part of the risk management process, with more emphasis on chemical characterization.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Risk management",
+    "change": "revised",
+    "detail": "Biological evaluation is treated as part of the ISO 14971 risk management process."
+   },
+   {
+    "location": "General",
+    "topic": "Chemical characterization",
+    "change": "revised",
+    "detail": "Physical and chemical information is used first, to reduce unnecessary animal testing."
+   },
+   {
+    "location": "General",
+    "topic": "Total exposure period",
+    "change": "new",
+    "detail": "Guidance added on working out total contact duration across repeated or multiple devices."
+   },
+   {
+    "location": "Annex A",
+    "topic": "Endpoints table",
+    "change": "revised",
+    "detail": "The table of evaluation endpoints was updated."
+   }
+  ]
+ },
+ "ISO 9001:2015": {
+  "summary": "Adopts the common high-level structure for management systems and builds in risk-based thinking.",
+  "changes": [
+   {
+    "location": "Clause 4",
+    "topic": "Context of the organization",
+    "change": "new",
+    "detail": "The organization must understand its context and the needs of interested parties."
+   },
+   {
+    "location": "Clause 5.1",
+    "topic": "Leadership",
+    "change": "revised",
+    "detail": "Greater top management accountability; a management representative is no longer required."
+   },
+   {
+    "location": "Clause 6.1",
+    "topic": "Risks and opportunities",
+    "change": "new",
+    "detail": "Risk-based thinking replaces preventive action."
+   },
+   {
+    "location": "Clause 7.5",
+    "topic": "Documented information",
+    "change": "revised",
+    "detail": "Documents and records become documented information; a quality manual is no longer required."
+   },
+   {
+    "location": "Clause 8.4",
+    "topic": "Externally provided processes",
+    "change": "revised",
+    "detail": "Purchasing becomes control of externally provided products and services."
+   },
+   {
+    "location": "General",
+    "topic": "Structure",
+    "change": "revised",
+    "detail": "Ten clauses following the structure shared by other ISO management system standards."
+   }
+  ]
+ },
+ "ISO 9001:2000": {
+  "summary": "Rewritten around a process approach and customer focus, replacing the twenty-element structure.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Process approach",
+    "change": "new",
+    "detail": "The quality system is organised as interacting processes."
+   },
+   {
+    "location": "General",
+    "topic": "Customer focus",
+    "change": "new",
+    "detail": "Meeting customer requirements and measuring satisfaction become central."
+   },
+   {
+    "location": "General",
+    "topic": "Continual improvement",
+    "change": "new",
+    "detail": "Continual improvement of the quality system is required."
+   },
+   {
+    "location": "General",
+    "topic": "Structure",
+    "change": "revised",
+    "detail": "The twenty elements are replaced by five main clauses, 4 to 8."
+   },
+   {
+    "location": "General",
+    "topic": "Merged scope",
+    "change": "revised",
+    "detail": "ISO 9001, 9002 and 9003 are combined into one requirements standard."
+   }
+  ]
+ },
+ "ISO 13485:2003": {
+  "summary": "Aligned with the process approach of ISO 9001:2000 and combined two earlier medical device quality standards into one.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Process approach",
+    "change": "new",
+    "detail": "The quality system is organised around the process model of ISO 9001:2000."
+   },
+   {
+    "location": "General",
+    "topic": "Combined scope",
+    "change": "revised",
+    "detail": "Replaces both ISO 13485:1996 and ISO 13488:1996."
+   },
+   {
+    "location": "General",
+    "topic": "Regulatory focus",
+    "change": "revised",
+    "detail": "Emphasis on regulatory requirements rather than customer satisfaction and continual improvement."
+   }
+  ]
+ },
+ "ISO 19011:2011": {
+  "summary": "Widened from quality and environmental audits to all management system audits, with a risk-based approach.",
+  "changes": [
+   {
+    "location": "Scope",
+    "topic": "All management systems",
+    "change": "revised",
+    "detail": "Applies to audits of any management system, not only quality and environmental."
+   },
+   {
+    "location": "General",
+    "topic": "Risk-based approach",
+    "change": "new",
+    "detail": "Risk is considered when managing an audit programme."
+   },
+   {
+    "location": "General",
+    "topic": "Confidentiality",
+    "change": "new",
+    "detail": "Confidentiality added as a principle of auditing."
+   },
+   {
+    "location": "General",
+    "topic": "Auditor competence",
+    "change": "revised",
+    "detail": "Competence requirements rewritten to cover different management system disciplines."
+   }
+  ]
+ },
+ "ISO 15189:2022": {
+  "summary": "Restructured for medical laboratories, with point-of-care testing and risk management built in.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Point-of-care testing",
+    "change": "revised",
+    "detail": "Requirements from ISO 22870 are merged into this standard."
+   },
+   {
+    "location": "General",
+    "topic": "Risk management",
+    "change": "new",
+    "detail": "Risk management is applied across laboratory activities."
+   },
+   {
+    "location": "Clause 8",
+    "topic": "Management system",
+    "change": "revised",
+    "detail": "Management system requirements restructured, with options for how they are met."
+   },
+   {
+    "location": "General",
+    "topic": "Structure",
+    "change": "revised",
+    "detail": "Reorganised into general, structural, resource, process and management system requirements."
+   }
+  ]
+ },
+ "ISO 10993-10:2021": {
+  "summary": "Now limited to skin sensitization testing; irritation testing has moved to ISO 10993-23.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Irritation testing",
+    "change": "removed",
+    "detail": "Irritation testing moved to ISO 10993-23."
+   },
+   {
+    "location": "General",
+    "topic": "Skin sensitization",
+    "change": "revised",
+    "detail": "Updated to include in chemico and in vitro methods alongside animal tests."
+   }
+  ]
+ },
+ "ISO 10993-17:2023": {
+  "summary": "Retitled and rewritten as a toxicological risk assessment of device constituents.",
+  "changes": [
+   {
+    "location": "Scope",
+    "topic": "Toxicological risk assessment",
+    "change": "revised",
+    "detail": "Moves from setting allowable limits for leachables to assessing the risk of device constituents."
+   },
+   {
+    "location": "General",
+    "topic": "Tolerable intake",
+    "change": "new",
+    "detail": "Method for deriving a tolerable intake or tolerable contact level."
+   },
+   {
+    "location": "General",
+    "topic": "Threshold of toxicological concern",
+    "change": "new",
+    "detail": "Use of the threshold of toxicological concern when toxicity data are lacking."
+   }
+  ]
+ },
+ "ISO 10993-18:2020": {
+  "summary": "Chemical characterization now follows a defined process linked to toxicological risk assessment.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Analytical evaluation threshold",
+    "change": "new",
+    "detail": "A threshold decides which constituents must be identified and quantified."
+   },
+   {
+    "location": "General",
+    "topic": "Uncertainty factors",
+    "change": "new",
+    "detail": "Uncertainty is accounted for when setting the analytical threshold."
+   },
+   {
+    "location": "General",
+    "topic": "Characterization process",
+    "change": "revised",
+    "detail": "Structured steps from material information through extraction to analysis and risk assessment."
+   }
+  ]
+ },
+ "ISO 14644-1:2015": {
+  "summary": "Cleanroom air cleanliness classes now rest on measured particle concentrations and a new way of choosing sampling locations.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Classification",
+    "change": "revised",
+    "detail": "Classes are based on measured particle concentrations for particle sizes from 0.1 to 5 micrometres."
+   },
+   {
+    "location": "General",
+    "topic": "Sampling locations",
+    "change": "revised",
+    "detail": "The number of sampling locations is taken from a table based on cleanroom area."
+   }
+  ]
+ },
+ "ISO 10005:2018": {
+  "summary": "Quality plan guidance updated to match ISO 9001:2015 and its risk-based thinking.",
+  "changes": [
+   {
+    "location": "General",
+    "topic": "Alignment with ISO 9001:2015",
+    "change": "revised",
+    "detail": "Terms and structure follow the 2015 edition of ISO 9001."
+   },
+   {
+    "location": "General",
+    "topic": "Risk-based thinking",
+    "change": "new",
+    "detail": "Quality planning takes risks and opportunities into account."
+   }
+  ]
+ }
+}

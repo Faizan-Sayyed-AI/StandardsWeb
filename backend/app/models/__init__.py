@@ -13,6 +13,7 @@ from app.models.notification import Notification
 from app.models.notification_mapping import NotificationTriggerMapping
 from app.models.password_reset_token import PasswordResetToken
 from app.models.refresh_token import RefreshToken
+from app.models.revision_summary import RevisionSummary
 from app.models.rss_feed import RssFeed
 from app.models.standard import Standard
 from app.models.standard_history import StandardHistory
@@ -33,6 +34,7 @@ __all__ = [
     "NotificationTriggerMapping",
     "PasswordResetToken",
     "RefreshToken",
+    "RevisionSummary",
     "RssFeed",
     "Standard",
     "StandardHistory",

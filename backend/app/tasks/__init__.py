@@ -21,3 +21,4 @@ from app.tasks.maintenance import (
     refresh_worker_heartbeat,
 )
 from app.tasks.documents import tag_document
+from app.tasks.revisions import generate_revision_summary
