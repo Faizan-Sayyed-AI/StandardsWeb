@@ -33,7 +33,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.email_digest_pdf import build_digest_pdf
-from app.core.email_digest_template import SECTION_ORDER, DigestItem, DigestSection, render_digest
+from app.core.email_digest_template import (
+    SECTION_ORDER,
+    DigestItem,
+    DigestSection,
+    one_section_per_standard,
+    render_digest,
+)
 from app.core.smtp_config import get_active_smtp_settings
 from app.models.astm_work_item import AstmWorkItem
 from app.models.distribution_list import DistributionListMember
@@ -224,6 +230,7 @@ async def run_digest(db: AsyncSession, slot_key: str) -> dict:
                     ]
                     items.sort(key=lambda i: i.iso_reference)
                     sections.append(DigestSection(event_type, label, items))
+                sections = one_section_per_standard(sections)
                 # Work items are revisions, so they go to people mapped to "updated".
                 if work_items and "updated" in wanted:
                     wi_items = [

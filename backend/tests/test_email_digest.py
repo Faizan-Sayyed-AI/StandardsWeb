@@ -80,3 +80,21 @@ def test_pdf_has_clickable_links_and_lists_everything():
     assert b"https://example.test/standards/id-0" in pdf
     assert f"https://example.test/standards/id-{11}".encode() in pdf  # no cap
     assert b"example.test//" not in pdf
+
+
+def test_standard_in_two_sections_is_shown_and_counted_once():
+    from app.core.email_digest_template import one_section_per_standard
+
+    def item(sid, ref):
+        return DigestItem(standard_id=sid, iso_reference=ref, title="t", status="ACTIVE", count=1)
+
+    sections = [
+        DigestSection("updated", "Updated", [item("a", "ISO 1"), item("b", "ISO 2")]),
+        DigestSection("amended", "Amended", [item("b", "ISO 2")]),
+        DigestSection("withdrawn", "Withdrawn", [item("c", "ISO 3")]),
+    ]
+    result = one_section_per_standard(sections)
+    assert [s.event_type for s in result] == ["updated", "withdrawn"]
+    assert [len(s.items) for s in result] == [2, 1]
+    _html, _text, total = render_digest(recipient_name="X", sections=result, frontend_url="http://x", period_label="p")
+    assert total == 3

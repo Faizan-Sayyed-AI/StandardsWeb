@@ -39,6 +39,22 @@ class DigestSection:
     items: list[DigestItem]  # already deduplicated
 
 
+def one_section_per_standard(sections: list[DigestSection]) -> list[DigestSection]:
+    """Show each standard once, in the first section (display order) it belongs to.
+
+    A standard that was both updated and amended in the same period would otherwise
+    be listed twice and counted twice in the total. Sections left empty are dropped.
+    """
+    seen: set[str] = set()
+    result: list[DigestSection] = []
+    for sec in sections:
+        items = [i for i in sec.items if i.standard_id not in seen]
+        seen.update(i.standard_id for i in items)
+        if items:
+            result.append(DigestSection(sec.event_type, sec.label, items))
+    return result
+
+
 def _status(value: object) -> str:
     return str(getattr(value, "value", value) or "").upper()
 
