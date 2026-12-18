@@ -143,3 +143,38 @@ def test_invalid_json_is_retryable():
         raise AssertionError("invalid JSON should be retried")
     except RuntimeError as exc:
         assert "invalid JSON" in str(exc)
+
+
+def test_overload_is_retried_quickly_then_succeeds(monkeypatch=None):
+    from app.core import gemini_tagger
+
+    gemini_tagger._QUICK_RETRY_DELAYS, saved = (0, 0, 0), gemini_tagger._QUICK_RETRY_DELAYS
+    try:
+        calls = {"n": 0}
+
+        def handler(req):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                return httpx.Response(503, json={"error": {"message": "high demand"}})
+            return httpx.Response(200, json=_answer(json.dumps(GOOD)))
+
+        result, _seen = _run(handler, use_search=False)
+        assert calls["n"] == 3 and result["summary"]
+    finally:
+        gemini_tagger._QUICK_RETRY_DELAYS = saved
+
+
+def test_persistent_overload_falls_back_to_lite_model():
+    from app.core import gemini_tagger
+
+    gemini_tagger._QUICK_RETRY_DELAYS, saved = (0, 0, 0), gemini_tagger._QUICK_RETRY_DELAYS
+    try:
+        def handler(req):
+            if "flash-lite" in str(req.url):
+                return httpx.Response(200, json=_answer(json.dumps(GOOD)))
+            return httpx.Response(503, json={"error": {"message": "high demand"}})
+
+        result, seen = _run(handler, use_search=False)
+        assert result["summary"] and "flash-lite" in str(seen[-1].url)
+    finally:
+        gemini_tagger._QUICK_RETRY_DELAYS = saved

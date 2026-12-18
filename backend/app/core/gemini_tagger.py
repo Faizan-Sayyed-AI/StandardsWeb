@@ -19,6 +19,7 @@ the URL, so it cannot end up in access logs. httpx is already a dependency; no
 extra package is needed.
 """
 
+import asyncio
 import json
 import re
 
@@ -97,18 +98,38 @@ def _parts_text(data: dict) -> str:
     return "".join(p.get("text", "") for p in (cand.get("content") or {}).get("parts", []) if isinstance(p, dict))
 
 
-async def _generate(client: httpx.AsyncClient, model: str, api_key: str, body: dict) -> dict:
-    resp = await client.post(
+_OVERLOAD = {500, 502, 503, 504}
+_QUICK_RETRY_DELAYS = (2.0, 4.0, 8.0)  # seconds; Google's 503 "high demand" usually clears fast
+_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+
+
+async def _post(client: httpx.AsyncClient, model: str, api_key: str, body: dict) -> httpx.Response:
+    return await client.post(
         f"{API_BASE}/models/{model}:generateContent",
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json=body,
     )
+
+
+async def _generate(client: httpx.AsyncClient, model: str, api_key: str, body: dict) -> dict:
+    # Google answers 503 when the model is overloaded. Retry within the call a few
+    # times, then try the lighter model once, so an upload is not left waiting minutes
+    # for the Celery retry.
+    resp = await _post(client, model, api_key, body)
+    for delay in _QUICK_RETRY_DELAYS:
+        if resp.status_code not in _OVERLOAD:
+            break
+        await asyncio.sleep(delay)
+        resp = await _post(client, model, api_key, body)
+    if resp.status_code in _OVERLOAD and model != _FALLBACK_MODEL:
+        log.warning("gemini_model_fallback", model=model, fallback=_FALLBACK_MODEL)
+        resp = await _post(client, _FALLBACK_MODEL, api_key, body)
     if resp.status_code in _PERMANENT:
         raise PermanentTaggingError(f"Gemini API configuration problem ({resp.status_code}): {_error_message(resp)}")
     if resp.status_code == 400:
         # A bad key also answers 400 ("API key not valid"); a bad request is permanent too.
         raise PermanentTaggingError(f"Gemini rejected the request: {_error_message(resp)}")
-    resp.raise_for_status()  # 429 and 5xx are retried by the Celery task
+    resp.raise_for_status()  # 429 and persistent 5xx are retried by the Celery task
     return resp.json()
 
 
